@@ -15,6 +15,25 @@ Workspace phát triển AGV dùng Raspberry Pi và Arduino Mega 2560.
 - Lệnh USB `v` chỉ đo điện áp nguồn qua A1 trên Mega. Xem
   [sơ đồ cầu chia áp 30 kΩ / 10 kΩ và tụ 104](docs/PhanCung.md).
 
+### Xem thử màn hình 800 × 600
+
+Mở `docs/agv-selector.html` bằng trình duyệt. Chạm vào biểu tượng pin để
+nhập ADC A1. Mức pin 18650 4S4P được minh họa tuyến tính giữa 12,0 và 16,8 V.
+IP và ADC mẫu chỉ có khi mở trực tiếp. Monitor chưa tự đọc hai giá trị này.
+
+- **Hệ thống** trong bản HTML mẫu cho chọn ba mức tải, xem tài nguyên Pi,
+  mạng, ROS 2 và các nhánh nguồn. Dòng đầu vào 5 V minh họa phép đo bên ngoài.
+  Monitor vẫn dùng trang thông tin thật hiện có.
+- **Phần cứng → Chân Mega** dùng để đánh dấu dây đã kiểm tra trong phiên.
+- **Mô-đun** lưu lựa chọn planner và phương pháp xử lý đường trong trình
+  duyệt. Giao diện chưa gửi cấu hình tới Nav2.
+- **Xe 3D** hiển thị hai mô hình rút gọn đã nhúng trong HTML. Bản sao
+  [Xe.step](file_3D/Xe.step), [vacuum_robot.urdf](file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf)
+  và [ba tệp STL](file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/)
+  nằm trong `file_3D/`. URDF giữ nguyên URI `package://vacuum_robot_gazebo`
+  của repo nghiên cứu. Để xem URDF trong RViz2, cần nạp package tương ứng
+  hoặc cấu hình lại đường dẫn mesh khi tích hợp vào `agv_description`.
+
 ## Tiếp tục công việc với agent
 
 Đọc [bàn giao mới nhất](docs/agent/PROGRESS.md) để biết việc đã làm, kết quả
@@ -29,6 +48,9 @@ agv_LCBT_ws/
 ├── AGENTS.md
 ├── docs/
 │   └── agent/
+├── file_3D/
+│   ├── Xe.step
+│   └── vacuum_robot_gazebo/
 ├── firmware/
 │   └── mega_v2/
 ├── scripts/

@@ -6,6 +6,7 @@
 | Lệnh USB, HC-05, BNO055 | `setup()`, `loop()`, `huongDan()` trong sketch | USB 115200, Serial2 9600. Đây là chương trình thử từng chức năng |
 | Trạng thái máy và cảm biến | [Monitor](../../scripts/agv_monitor.py) tại `ports()`, `listen()`, `snapshot()` | [Giao diện](../agv-selector.html) tìm `data-monitor`, `/state`, `/grid?` |
 | Bản đồ và LiDAR | `scan()`, `grid()`, `scan_transform()` trong monitor | `/scan`, `/map`, TF tại thời điểm quét và [RViz](../lcbt.rviz) |
+| Mô hình xe 3D | [STEP](../../file_3D/Xe.step), [URDF](../../file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf) và [STL](../../file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/) | Bản sao nguyên gốc từ `agv_nav2_research_ws_bao`. `modelPage()` trong HTML dùng lưới rút gọn riêng. |
 | Quy trình agent | [Quy tắc](../../AGENTS.md) và [chỉ mục](README.md) | [Hook Codex](../../.codex/hooks.json), [xử lý hook](../../scripts/agent_context.py), [kiểm tra](../../scripts/check_repository_docs.py) |
 
 ## Thiết kế ROS 2
