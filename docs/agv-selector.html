@@ -1051,6 +1051,59 @@
       #piDetails h1 { font-size: 19px; }
       #piDetails dt, #piDetails dd { font-size: 14px; }
     }
+    /* Offline bench preview */
+    .sensorGrid {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .sensorGrid button {background:white;border:1px solid #c5d0db;padding:14px 16px;display:block;text-align:left;border-radius:8px}
+    .sensorGrid button:active {background:#e2effb}
+    .sensorGrid h2,.previewRow,.pinCheck {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .sensorGrid h2 {font-size:18px;justify-content:flex-start;color:#17517f}
+    .sensorGrid h2 span {margin-left:auto;font-size:14px;color:#146744}
+    .sensorGrid h2 span.warn,.warn {color:#a6371c}
+    .sensorGrid output {display:block;font-size:23px;margin:10px 0 5px}
+    .sensorGrid small {font-size:14px;font-weight:400;color:#4a6176}
+    .previewRow {margin-bottom:12px;flex-wrap:wrap}
+    .previewRow h2 {font-size:19px}
+    .sensorGrid+.previewRow {margin:12px 0 0}
+    .rawContainer .line {min-height:43px!important}
+    .rawTable {width:100%;font-size:16px;border-collapse:collapse;background:white}
+    .rawTable td,.rawTable th {padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+    .rawTable th {background:#e2eaf2}
+    .pinCheck {background:white;border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:53px}
+    .pinNote {font-size:14px;margin:6px 0 0}
+    .hasFault::after {
+      content:"!";display:inline-grid;place-items:center;background:#a6371c;color:#fff;
+      width:19px;height:19px;border-radius:50%;font-size:14px;font-weight:bold;
+    }
+    .rawContainer {font-variant-numeric:tabular-nums}
+    .rawTable {table-layout:fixed}
+    .rawTable th:first-child,.rawTable td:first-child{text-align:left}
+    .rawTable th:first-child{width:30%}
+    #piDetails .head small {display:flex;align-items:center;gap:6px;color:#526170}
+    #calibration .action {background:#1d669e}
+    .pinCheck span {flex:1;font-size:14px}
+    .pinCheck small {font-size:13px;font-weight:700}
+    .pinCheck.fault {background:#fff2eb;border-color:#da7958}
+    .pinFoot select {max-width:210px}
+    #progress {font-size:15px}
+    #progress.warn {color:#a6371c}
+    .previewModel {grid-template-rows:58px minmax(0,1fr) 58px}
+    #speeds {
+      display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
+      background:#263340;color:white;text-align:center;font-size:16px;
+    }
+    #speeds small {display:block;color:#c4d3e3;font-size:13px}
+    #speeds b {font-variant-numeric:tabular-nums}
+    #calibration input {min-height:40px;width:112px;text-align:right}
+    #calibration label {display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+    #calibration button {margin-top:8px}
+    @media(max-width:690px) and (orientation:portrait){
+      .previewModel {grid-template-rows:auto minmax(0,1fr) auto}
+      #speeds {grid-template-columns:repeat(2,1fr);font-size:14px;padding:6px;gap:6px}
+      .sensorGrid{grid-template-columns:1fr}
+      .rawTable {font-size:13px}
+      .rawTable td,.rawTable th {padding:9px 4px}
+      .pinFoot{flex-wrap:wrap}
+    }
   </style>
   <main>
     <header>
@@ -1125,7 +1178,7 @@
       dialog(
         "Nguồn dữ liệu",
         sample || !data.system
-          ? `<p>${sample ? "File HTML dùng dữ liệu mẫu cố định." : "Chưa kết nối được dịch vụ trên Pi."} Để xem xe thật, chạy từ thư mục repo trên Pi rồi mở địa chỉ bên dưới.</p><code>source /opt/ros/jazzy/setup.bash
+          ? `<p>${sample ? "Mô phỏng cục bộ. Số liệu, tự kiểm tra và chuyển động 3D không phản ánh trạng thái xe thật." : "Chưa kết nối được dịch vụ trên Pi."} Để xem xe thật, chạy từ thư mục repo trên Pi rồi mở địa chỉ bên dưới.</p><code>source /opt/ros/jazzy/setup.bash
 python3 scripts/agv_monitor.py
 
 http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /scan và SLAM để có /map. Giao diện chỉ đọc dữ liệu.</p>`
@@ -1935,6 +1988,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
     const inputs = { raw: sample ? 758 : null, ref: 5, low: 12, high: 16.8 };
     function estimate() {
       const { raw, ref, low, high } = inputs;
+      if(sample&&sim.fault==="A1")return {};
       if (raw === null || raw >= 1023) return {};
       const pin = (raw * ref) / 1023,
         volts = pin * 4;
@@ -2006,7 +2060,85 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       ],
     ];
     const checkedPins = new Set();
+    // Timed simulation for the standalone HTML. It never publishes commands.
+    const sim = {
+      angle: [0,0], heading:0, rpm:[44,12], ticks:[0,0], rates:[0,0],
+      linear:0, angular:0, last:performance.now(), fault:"", checking:0,
+      sensors:null, beam:0, captured:null,
+      // Virtual parts only. Actual counts per turn and geometry have not been measured.
+      geometry:{left:1024,right:1024,radius:42.5,track:254.8}
+    };
+    const sensorNames=["LiDAR","IMU BNO055","Encoder trái","Encoder phải"];
+    function advance(t) {
+      const dt=Math.min(.25,(t-sim.last)/1000);
+      sim.last=t;
+      const g=sim.geometry;
+      for(let i=0;i<2;i++) {
+        const pitch=i?g.right:g.left;
+        sim.angle[i]+=sim.rpm[i]*dt*Math.PI/30;
+        sim.ticks[i]=Math.round(sim.angle[i]*pitch/(Math.PI*2));
+        sim.rates[i]=Math.round(sim.rpm[i]*pitch/60);
+      }
+      sim.linear=(sim.rpm[1]+sim.rpm[0])*Math.PI/60*g.radius/1000;
+      sim.angular=(sim.rpm[1]-sim.rpm[0])*Math.PI/30*g.radius/g.track;
+      sim.heading+=sim.angular*dt;
+    }
+    function calibrate(){
+      const fields={left:"Đếm/vòng trái (×4)",right:"Đếm/vòng phải (×4)",radius:"Bán kính bánh (mm)",track:"Khoảng cách tâm (mm)"};
+      dialog("Hiệu chuẩn thử",`<p>Chỉ dùng cho xe mô phỏng. Xe thật chưa được đo. Các số gợi ý là thông số minh họa.</p>
+        <form id="calibration">${Object.entries(fields).map(([key,name])=>`<label>${name}<input name="${key}" type="number" min="${key==='left'||key==='right'?1:0.1}" max="100000" step="${key==='left'||key==='right'?1:0.1}" placeholder="${sim.geometry[key]}"></label>`).join("")}<button class="action">Áp dụng thử</button></form>`);
+      $("#calibration").onsubmit=e=>{
+        e.preventDefault();
+        for(const [key,v] of new FormData(e.target))if(v)sim.geometry[key]=Number(v);
+        sim.angle=[0,0];sim.heading=0;advance(performance.now());
+        $("dialog").close();
+        refreshSensors();
+      };
+    }
+    function pinWarning(){
+      const active=!sim.checking && Boolean(sim.fault || inputs.raw===1023);
+      $("nav button:nth-child(4)").classList.toggle("hasFault",active);
+      if(page===1)$(".tabs button:nth-child(2)").classList.toggle("hasFault",active);
+    }
+    function checkStart(){
+      sim.checking=performance.now()+1400;
+      pinWarning();
+      if(page===1&&hardware===1)paintPins();
+    }
+    function pinPreview(){
+      $("#hardware").innerHTML=`<div class="pinTop"><select id="pinGroup" aria-label="Nhóm chân">${wiring.map(([label],i)=>`<option value="${i}">${label}</option>`).join("")}</select><b id="progress" role="status"></b></div>
+      <div id="pins"></div><div class="pinFoot"><label>Thử lỗi <select id="fault"><option value="">Không tạo lỗi</option>${wiring[1].slice(1).map(([pin])=>`<option value="${pin}">Thiếu xung ${pin}</option>`).join("")}<option value="IMU">Mất BNO055</option><option value="A1">A1 chạm trần</option></select></label>
+      <button id="restart" class="secondary">${icon("refresh",18)}Mô phỏng khởi động</button></div>
+      <p class="pinNote">Thiếu tín hiệu có thể do bánh đứng yên. Kiểm tra lại dây và cảm biến.</p>`;
+      $("#pinGroup").value=pinGroup;$("#fault").value=sim.fault;
+      $("#pinGroup").onchange=e=>{pinGroup=Number(e.target.value);paintPins()};
+      $("#fault").onchange=e=>{
+        sim.fault=e.target.value;
+        pinGroup=sim.fault.startsWith("D")?1:0;
+        $("#pinGroup").value=pinGroup;
+        checkStart();headerData()
+      };
+      $("#restart").onclick=checkStart;
+      paintPins();
+    }
+    function paintPins(){
+      const testing=performance.now()<sim.checking;
+      const problem=sim.fault==="IMU"?"BNO055 · kiểm tra D20/D21":sim.fault==="A1"||inputs.raw===1023?"A1 chạm trần":sim.fault?"Thiếu tín hiệu "+sim.fault:"";
+      const status=$("#progress");
+      status.textContent=testing?"Đang kiểm tra…":problem||"Không phát hiện lỗi mẫu";
+      status.className=problem&&!testing?"warn":"";
+      $("#pins").innerHTML=wiring[pinGroup].slice(1).map(([pin,label])=>{
+        let state="Cần đối chiếu",fault=false;
+        if(pin==="USB-B")state="Có dữ liệu";
+        if(pin==="A1"){fault=sim.fault==="A1"||inputs.raw===1023;state=fault?"Chạm trần":inputs.raw==null?"Chưa đo":"Có số ADC"}
+        if(["D20","D21"].includes(pin)){fault=sim.fault==="IMU";state=fault?"Mất IMU":"Có phản hồi"}
+        if(pinGroup===1){fault=sim.fault===pin;state=fault?"Thiếu xung":"Có xung"}
+        if(testing){state="Đang thử";fault=false}
+        return `<div class="pinCheck ${fault?'fault':''}"><strong>${pin}</strong><span>${label}</span><small class="${fault?'warn':''}">${state}</small></div>`
+      }).join("");
+    }
     function pinList() {
+      if(sample){pinPreview();return}
       const [name, ...pins] = wiring[pinGroup];
       $("#hardware").innerHTML =
         `<div class="pinTop"><select aria-label="Nhóm chân" id="pinGroup">${wiring.map(([n], i) => `<option value="${i}" ${n === name ? "selected" : ""}>${n}</option>`).join("")}</select><b id="progress"></b></div>
@@ -2035,6 +2167,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       };
     }
     function powerPage() {
+      const saturated=sample && sim.fault==="A1";
       $("#hardware").innerHTML =
         `<div id="batteryPanel"><div id="chargeBox"></div><form id="powerForm">
  <h2>Cầu chia áp A1 · ×4</h2>
@@ -2046,24 +2179,29 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
  ]
    .map(
      ([id, label, min, max, step]) =>
-       `<label>${label}<input name="${id}" type="number" required min="${min}" max="${max}" step="${step}" value="${inputs[id] ?? ""}" placeholder="Nhập số"></label>`,
+       `<label>${label}<input name="${id}" type="number" required min="${min}" max="${max}" step="${step}" value="${saturated&&id==="raw"?1023:inputs[id] ?? ""}" ${saturated?"disabled":""} placeholder="Nhập số"></label>`,
    )
    .join("")}
- <p id="voltageNote">Ước tính tuyến tính từ số nhập tay. Hai mốc điện áp minh họa, chưa hiệu chuẩn.</p>
+ <p id="voltageNote">${saturated?"Đang thử lỗi A1. Chọn “Không tạo lỗi” trong Chân Mega để nhập lại.":"Ước tính tuyến tính từ số nhập tay. Hai mốc điện áp minh họa, chưa hiệu chuẩn."}</p>
  <div class="row"><button class="action" type="submit">Tính lại</button><button class="secondary" type="button" id="forget">Xóa số đo</button></div>
  </form></div>`;
       function refresh() {
         const { pin, volts, percent } = estimate();
         $("#chargeBox").innerHTML =
           `<h2>18650 · 4S4P</h2><div id="pack">${Array.from({ length: 10 }, (_, i) => `<i style="background:linear-gradient(90deg,#23815f ${Math.max(0, Math.min(100, (percent || 0) * 10 - i * 100))}%,#dce3e5 0)"></i>`).join("")}</div>
- <output>${percent ?? "—"}%</output><p>${inputs.raw === 1023 ? "ADC chạm trần" : inputs.raw === null ? "Chưa nhập ADC" : "Dung lượng ước tính"}</p>
+ <output>${percent ?? "—"}%</output><p>${(inputs.raw === 1023 || saturated) ? "ADC chạm trần" : inputs.raw === null ? "Chưa nhập ADC" : "Dung lượng ước tính"}</p>
  ${lines([
    ["Điện áp A1", pin == null ? "—" : num(pin, 3) + " V"],
    ["Nguồn", volts == null ? "—" : num(volts, 2) + " V"],
  ])}`;
         headerData();
+        if(sample)pinWarning();
       }
       refresh();
+      if(saturated){
+        $("#powerForm").querySelectorAll("button").forEach(b=>b.disabled=true);
+        return;
+      }
       $("#forget").onclick = () => {
         inputs.raw = null;
         powerPage();
@@ -2081,13 +2219,91 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
         powerPage();
       };
     }
+    function missingSensor(i) {
+      if(i===1)return sim.fault==="IMU";
+      if(i===2)return ["D2","D3"].includes(sim.fault);
+      if(i===3)return ["D18","D19"].includes(sim.fault);
+      return false;
+    }
+    function sensorPage(index = null) {
+      sim.sensors=index;
+      sim.captured=null;
+      const host=$("#hardware");
+      if(index===null){
+        host.innerHTML=`<div class="sensorGrid">${sensorNames.map((name,i)=>
+          `<button data-sensor="${i}"><h2>${icon(["radar","pulse","center","center"][i])}${name}
+          <span class="${missingSensor(i)?"warn":""}">${missingSensor(i)?"Mất tín hiệu":"Đang nhận"}</span></h2>
+          <output></output><small>${["720 tia / vòng","Gia tốc · Con quay · Từ kế","D2 / D3","D18 / D19"][i]} · Xem thô ›</small></button>`
+        ).join("")}</div><div class="previewRow"><span>Tốc độ mẫu · ${sim.rpm.join(" / ")} rpm</span>
+          <button class="secondary" id="adjust">Hiệu chuẩn bánh xe</button></div>`;
+        host.querySelectorAll("[data-sensor]").forEach((b,i)=>b.onclick=()=>sensorPage(i));
+        $("#adjust").onclick=calibrate;
+      }else{
+        host.innerHTML=`<div class="previewRow"><button class="secondary" id="backSensors">‹ Cảm biến</button>
+          <h2>${sensorNames[index]} · Dữ liệu thô</h2>
+          <button class="secondary" id="freeze">Giữ mẫu</button></div>
+          <div class="rawContainer"></div>
+          ${index===0?`<div class="previewRow" style="margin-top:12px">
+          <button class="secondary" id="prevBeam">‹ Trước</button><span id="range"></span>
+          <button class="secondary" id="nextBeam">Tiếp ›</button></div>`:""}`;
+        $("#backSensors").onclick=()=>sensorPage();
+        $("#freeze").disabled=missingSensor(index);
+        $("#freeze").onclick=e=>{
+          sim.captured=sim.captured===null?sim.last:null;
+          e.target.textContent=sim.captured===null?"Giữ mẫu":"Tiếp tục";
+          refreshSensors();
+        };
+        if(index===0){
+          $("#prevBeam").onclick=()=>{sim.beam-=5;refreshSensors()};
+          $("#nextBeam").onclick=()=>{sim.beam+=5;refreshSensors()};
+        }
+      }
+      refreshSensors();
+    }
+    function refreshSensors(){
+      const i=sim.sensors;
+      if(i===null){
+        const values=[num(data.scan.hz)+" Hz",num(data.imu.hz)+" Hz",...sim.ticks.map(t=>t+" đếm")];
+        document.querySelectorAll(".sensorGrid output").forEach((o,j)=>o.textContent=missingSensor(j)?"—":values[j]);
+        return;
+      }
+      const panel=$(".rawContainer");
+      if(missingSensor(i)){
+        panel.innerHTML=`<p class="warn">${i===1?"BNO055 không phản hồi. Kiểm tra D20 và D21.":"Thiếu tín hiệu "+sim.fault+". Kiểm tra kênh encoder."}</p>`;
+        return;
+      }
+      const t=(sim.captured??sim.last)/1000;
+      if(i===0){
+        const scan=data.scan, start=sim.beam, end=Math.min(start+5,scan.points.length);
+        panel.innerHTML=`<table class="rawTable"><thead><tr><th>Tia</th><th>Góc (rad)</th><th>Khoảng cách (m)</th></tr></thead>
+          <tbody>${scan.points.slice(start,end).map(([n,r])=>`<tr><td>${n}</td>
+          <td>${num(scan.angle+n*scan.step,4)}</td><td>${num(r+.003*Math.sin(12*t+n),3)}</td></tr>`).join("")}</tbody></table>`;
+        $("#range").textContent=`Tia ${start}–${end-1} / ${scan.points.length}`;
+        $("#prevBeam").disabled=start===0;
+        $("#nextBeam").disabled=end===scan.points.length;
+      }else if(i===1){
+        const axes=[["Gia tốc",0,0,981],["Con quay",0,0,sim.angular*180/Math.PI*16],["Từ kế",345*Math.cos(sim.heading),-345*Math.sin(sim.heading),-510]];
+        panel.innerHTML=`<table class="rawTable"><thead><tr><th>Giá trị thô (LSB)</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
+          <tbody>${axes.map(([name,...xyz],row)=>`<tr><td>${name}</td>${xyz.map((v,j)=>`<td>${Math.round(v+3*Math.sin(11*t+3*row+j))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      }else{
+        const j=i-2, ticks=sim.ticks[j], ab=["00","01","11","10"][ticks&3];
+        panel.innerHTML=lines([
+          ["Kênh A · "+(j?"D18":"D2"),ab[0]],["Kênh B · "+(j?"D19":"D3"),ab[1]],
+          ["Bộ đếm ×4",ticks],["Tốc độ đếm",sim.rates[j]+" đếm/s"],
+          ["Tốc độ bánh",sim.rpm[j]+" vòng/phút"],["Đếm/vòng mẫu",j?sim.geometry.right:sim.geometry.left],
+        ]);
+      }
+    }
+
     function hardwarePageContent() {
       $("#view").innerHTML =
         `<div class="tabs">${["Cổng USB", "Chân Mega", "Cảm biến", "Pin A1"].map((label, i) => `<button aria-pressed="${hardware === i}">${label}</button>`).join("")}</div><section id="hardware"></section>`;
       document
         .querySelectorAll(".tabs button")
         .forEach((b, i) => (b.onclick = () => hardwarePage(i)));
-      if (hardware === 1) pinList();
+      if (sample) pinWarning();
+      if (sample && hardware === 2) sensorPage();
+      else if (hardware === 1) pinList();
       else if (hardware === 3) powerPage();
       else showSheet();
     }
@@ -2181,7 +2397,9 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
     // Simplified triangle previews of Xe.step and vacuum_robot.urdf, generated offline.
     // Each gzipped face stores 9 signed little-endian coordinates (1/40 mm), then RGB.
     const meshes = {},
-      orbit = { model: "step", yaw: -0.86, tilt: 0.55, zoom: 1, preset: 0 };
+      orbit = sample
+        ? { model:"urdf", yaw:0, tilt:0, zoom:1, preset:2 }
+        : { model:"step", yaw:-0.86, tilt:0.55, zoom:1, preset:0 };
     let pendingFrame;
     async function openMesh(id) {
       orbit.model = id;
@@ -2217,12 +2435,29 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
           "Không mở được mô hình. Hãy dùng trình duyệt hỗ trợ gzip.";
       }
     }
+    // Triangle ranges [first, end) in the two embedded previews, left then right.
+    const wheelParts={
+      step:{z:-39.775,ranges:[[70684,74702],[75322,79340]]},
+      urdf:{z:-37.5,ranges:[[22562,29508],[29508,36454]]}
+    };
+    function speedStrip() {
+      const unavailable = missingSensor(2) || missingSensor(3);
+      const readings = [
+        ["Bánh trái", sim.rpm[0] + " rpm", missingSensor(2)],
+        ["Bánh phải", sim.rpm[1] + " rpm", missingSensor(3)],
+        ["Vận tốc xe", num(sim.linear, 3) + " m/s", unavailable],
+        ["Vận tốc góc", num(sim.angular, 2) + " rad/s", unavailable],
+      ];
+      return `<div id="speeds">${readings.map(([label, value, missing]) =>
+        `<div><small>${label}</small><b>${missing ? "—" : value}</b></div>`
+      ).join("")}</div>`;
+    }
     function modelPage() {
       $("#view").innerHTML =
-        `<section class="modelSheet"><div class="modelTools">
+        `<section class="modelSheet ${sample?"previewModel":""}"><div class="modelTools">
  <select id="meshSelect" aria-label="Nguồn 3D"><option value="step">Xe.step</option><option value="urdf">vacuum_robot.urdf</option></select>
  <button data-angle="0">Góc nghiêng</button><button data-angle="1">Từ trên</button><button data-angle="2">Mặt bên</button><button data-angle="3">Mặt trước</button>
- </div><div id="stage"><canvas id="vehicle" tabindex="0" aria-label="Kéo để xoay xe 3D"></canvas>
+ </div><div id="stage"><canvas id="vehicle" tabindex="0" aria-label="Kéo để đổi góc nhìn xe 3D"></canvas>
  <div class="badge"></div><div id="modelStatus"></div><div class="magnify">${[
    ["in3d", "plus", "Phóng to"],
    ["out3d", "minus", "Thu nhỏ"],
@@ -2233,7 +2468,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
        `<button id="${id}" aria-label="${title}">${icon(k)}</button>`,
    )
    .join("")}</div></div>
- <div class="status"><span>Kéo để xoay · Bản xem rút gọn</span><b>440 × 340 mm</b></div></section>`;
+ ${sample?speedStrip():'<div class="status"><span>Kéo để xoay · Bản xem rút gọn</span><b>440 × 340 mm</b></div>'}</section>`;
       const c = $("#vehicle");
       const reset = (i) => {
         const [y, t] = [
@@ -2256,7 +2491,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
         .forEach((b) => (b.onclick = () => reset(Number(b.dataset.angle))));
       $("#in3d").onclick = () => zoom3d(1.2);
       $("#out3d").onclick = () => zoom3d(1 / 1.2);
-      $("#reset3d").onclick = () => reset(0);
+      $("#reset3d").onclick = () => reset(sample ? 2 : 0);
       c.onwheel = (e) => {
         e.preventDefault();
         zoom3d(e.deltaY < 0 ? 1.12 : 1 / 1.12);
@@ -2315,10 +2550,10 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
         $("#stage .badge").textContent =
           (orbit.model === "step" ? "CAD" : "URDF") +
           "   /   " +
-          Math.round(orbit.zoom * 100) +
-          "%";
+          Math.round(orbit.zoom * 100) + "%" +
+          (sample && (missingSensor(2) || missingSensor(3)) ? "  ·  Thiếu " + sim.fault : "");
         // Orthographic projection and depth buffer. No CDN or GPU required on the Pi.
-        const ratio = c.matches(":active") ? 1 : 1.6;
+        const ratio = sample || c.matches(":active") ? 1 : 1.6;
         const w = (c.width = Math.round(c.clientWidth * ratio)),
           h = (c.height = Math.round(c.clientHeight * ratio));
         if (!w || !h) return;
@@ -2326,6 +2561,8 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
           image = ctx.createImageData(w, h),
           rgba = image.data;
         const zbuf = new Float32Array(w * h).fill(-Infinity);
+        const wheels=wheelParts[orbit.model];
+        const rotors=sim.angle.map(a=>({cos:Math.cos(a),sin:Math.sin(a)}));
         const cy = Math.cos(orbit.yaw),
           sy = Math.sin(orbit.yaw),
           ct = Math.cos(orbit.tilt),
@@ -2341,11 +2578,19 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
           ) * orbit.zoom;
         const pt = new Float32Array(9);
         for (let k = 0; k < mesh.length; k += 12) {
+          const triangle=k/12, [left,right]=wheels.ranges;
+          const rotor=!sample?null:
+            triangle>=left[0] && triangle<left[1]?rotors[0]:
+            triangle>=right[0] && triangle<right[1]?rotors[1]:null;
           for (let j = 0; j < 9; j += 3) {
-            const x = mesh[k + j],
-              y = mesh[k + j + 1],
-              z = mesh[k + j + 2],
-              side = x * sy + y * cy;
+            let x = mesh[k + j], z = mesh[k + j + 2];
+            const y = mesh[k + j + 1];
+            if(rotor){
+              const dx=x, dz=z-wheels.z;
+              x=dx*rotor.cos+dz*rotor.sin;
+              z=wheels.z+dz*rotor.cos-dx*rotor.sin;
+            }
+            const side = x * sy + y * cy;
             pt[j] = w * 0.48 + scale * (x * cy - y * sy);
             pt[j + 1] = h * 0.51 - scale * (st * side + ct * z);
             pt[j + 2] = scale * (-ct * side + st * z);
@@ -2373,6 +2618,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
             Math.sqrt(nx * nx + ny * ny + nz * nz);
           const light = 0.58 + 0.59 * Math.max(0, diffuse),
             shine = 22 * Math.max(0, diffuse) ** 12;
+          // A contrasting index mark on each tire makes rotation visible.
           const red = mesh[k + 9] * light + shine,
             green = mesh[k + 10] * light + shine,
             blue = mesh[k + 11] * light + shine;
@@ -2385,9 +2631,12 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
                 idx = py * w + px;
               if (zz <= zbuf[idx]) continue;
               zbuf[idx] = zz;
-              rgba[idx * 4] = red;
-              rgba[idx * 4 + 1] = green;
-              rgba[idx * 4 + 2] = blue;
+              const mark=rotor &&
+                (1-a-b)*mesh[k+2]+a*mesh[k+5]+b*mesh[k+8]-wheels.z>23 &&
+                Math.abs((1-a-b)*mesh[k]+a*mesh[k+3]+b*mesh[k+6])<3;
+              rgba[idx * 4] = mark?255:red;
+              rgba[idx * 4 + 1] = mark?192:green;
+              rgba[idx * 4 + 2] = mark?48:blue;
               rgba[idx * 4 + 3] = 255;
             }
         }
@@ -2419,6 +2668,23 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
     ];
     let piTab = 0, piLoad = 1;
 
+    let piSample, refreshPi;
+    function samplePi(reset=false){
+      const base=piPreview[piLoad], t=Math.floor(performance.now()/1000);
+      const noise=Math.sin(t*1.7)*.6+Math.sin(t*.71)*.4;
+      const factor=1+.085*noise;
+      const amps=reset?base.amps.slice():piSample.amps.slice(1);
+      if(!reset)amps.push(base.amps.at(-1)*factor);
+      piSample={
+        ...base,amps,
+        uptime:new Date((7200+t)*1000).toISOString().slice(11,19),
+        cpu:Math.round(base.cpu+noise*7),freq:Math.min(2.4,base.freq-.1+.1*noise),
+        ram:base.ram+.1*Math.sin(t*.37),temp:base.temp+.8*Math.sin(t*.45),
+        fan:Math.round(base.fan*(1+.02*noise)),volts:base.volts-.02*noise,
+        rails:base.rails.map(([v,a])=>[v+.01*noise,a*factor]),
+        signal:Math.round(-54+4*noise)
+      };
+    }
     function piOverview(load) {
       const meter = (label, used, total, text) =>
         `<div class="meter"><div>${label}<b>${text}</b></div>
@@ -2435,18 +2701,18 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
             ["Nhiệt độ CPU",num(load.temp)+" °C"],
             ["Xung nhịp",num(load.freq)+" GHz"],
             ["Quạt",load.fan ? load.fan+" vòng/phút" : "Đang dừng"],
-            ["Thời gian chạy","2 giờ 00 phút"],
+            ["Thời gian chạy",load.uptime],
           ])}
         </section>
         <section class="device">
           <h2>Dòng đầu vào 5 V</h2>
           <div class="piAmps">${num(amps,2)} A <small>· Đồng hồ ngoài (mẫu)</small></div>
-          <svg class="piPlot" viewBox="0 0 320 85" role="img" aria-label="Dòng điện mẫu 60 giây qua, từ 0 đến 2 A">
+          <svg class="piPlot" viewBox="0 0 320 85" role="img" aria-label="Dòng điện mẫu 20 giây qua, từ 0 đến 2 A">
             <path d="M0 4H320 M0 44H320 M0 84H320" stroke="#d3dce2" fill="none"/>
             <polygon points="0,84 ${trace} 320,84" fill="#d5e9fa"/>
             <polyline points="${trace}" fill="none" stroke="#1766a5" stroke-width="2.5" stroke-linejoin="round"/>
           </svg>
-          <div class="piTimeline"><span>60 giây trước</span><span>Đỉnh ${num(Math.max(...load.amps),2)} A</span></div>
+          <div class="piTimeline"><span>20 giây trước</span><span>Đỉnh ${num(Math.max(...load.amps),2)} A</span></div>
           <div class="row" style="justify-content:space-between"><b>${num(load.volts,2)} V</b><b>${num(load.volts*amps,2)} W</b></div>
           <button class="piMore">Xem các nhánh nguồn</button>
         </section>
@@ -2471,7 +2737,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       return `<div class="pair"><section class="device">
         <h2>Mạng Wi-Fi</h2>${lines([
           ["Tên mạng","LCBT-Lab"],["Giao diện","wlan0"],["IPv4","192.0.2.5"],
-          ["Cổng mạng","192.0.2.1"],["Tín hiệu","−54 dBm"],["Ethernet","Chưa cắm"],
+          ["Cổng mạng","192.0.2.1"],["Tín hiệu",piSample.signal+" dBm"],["Ethernet","Chưa cắm"],
         ])}</section>
         <section class="device"><h2>Phần mềm</h2>${lines([
           ["Tên máy","lcbt-pi5"],["Hệ điều hành","Ubuntu 24.04"],["Kiến trúc","aarch64"],
@@ -2483,7 +2749,7 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       $("#view").innerHTML = `<div class="tabs">
         ${["Tổng quan","Nguồn điện","Mạng & ROS 2"].map((name,i)=>`<button aria-pressed="${i===piTab}">${name}</button>`).join("")}
         </div><section id="piDetails">
-          <div class="head"><h1>Raspberry Pi 5</h1>
+          <div class="head"><h1>Raspberry Pi 5</h1><small>${icon("refresh",15)} Cập nhật mỗi giây</small>
             ${piTab===2 ? "" : `<label>Tải mẫu <select id="piLoad">
               ${piPreview.map((p,i)=>`<option value="${i}" ${piLoad===i?"selected":""}>${p.label}</option>`).join("")}
             </select></label>`}
@@ -2496,11 +2762,23 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       };
       document.querySelectorAll(".tabs button").forEach((b,i)=>b.onclick=()=>switchTab(i));
       function paint() {
-        const current=piPreview[piLoad];
-        $("#piContent").innerHTML = piTab===0 ? piOverview(current) : piTab===1 ? piPower(current) : piNetwork();
-        if(piTab===0) $(".piMore").onclick=()=>switchTab(1);
+        const content=$("#piContent");
+        const button=content.querySelector(".piMore");
+        const html=piTab===0 ? piOverview(piSample) : piTab===1 ? piPower(piSample) : piNetwork();
+        // Preserve the touch target and keyboard focus during a refresh.
+        if(button){
+          const next=document.createElement("template");
+          next.innerHTML=html;
+          content.querySelector(".device").replaceWith(next.content.querySelector(".device"));
+          for(const sel of [".piAmps",".piPlot",".piTimeline",".row"])
+            content.querySelector(sel).replaceWith(next.content.querySelector(sel));
+        }else{
+          content.innerHTML=html;
+          if(piTab===0) $(".piMore").onclick=()=>switchTab(1);
+        }
       }
-      if(piTab!==2) $("#piLoad").onchange=e=>{piLoad=Number(e.target.value);paint()};
+      refreshPi=paint;
+      if(piTab!==2) $("#piLoad").onchange=e=>{piLoad=Number(e.target.value);samplePi(true);paint()};
       paint();
     }
 
@@ -2631,11 +2909,11 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       const btn = $("#source");
       btn.innerHTML =
         icon("info", 19) +
-        (sample ? "Dữ liệu mẫu" : data.system ? "Máy cục bộ" : "Mất kết nối");
+        (sample ? "Mô phỏng" : data.system ? "Máy cục bộ" : "Mất kết nối");
       btn.style.color = data.system && !sample ? "var(--good)" : "";
       headerData();
       if (page === 0) updatePlot();
-      else if ((!sample && page === 3) || (page === 1 && [0, 2].includes(hardware)))
+      else if ((!sample && page === 3) || (page === 1 && (hardware === 0 || (!sample && hardware === 2))))
         showSheet();
     }
     async function loadGrid(m) {
@@ -2708,7 +2986,28 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       else draw();
     }
     window.addEventListener("resize", resize);
-    if (sample) data = example();
+    if (sample) {
+      data = example();
+      samplePi(true);
+      checkStart();
+      advance(performance.now());
+      setInterval(()=>{
+        if(document.hidden)return;
+        const t=performance.now();
+        advance(t);
+        if(page===5)drawModel();
+        if(page===1 && hardware===2 && sim.captured===null)refreshSensors();
+        if(sim.checking && t>=sim.checking){
+          sim.checking=0;
+          pinWarning();
+          if(page===1 && hardware===1)paintPins();
+        }
+      },100);
+      setInterval(()=>{
+        samplePi();
+        if(page===3)refreshPi();
+      },1000);
+    }
     try {
       restore();
     } catch {}
