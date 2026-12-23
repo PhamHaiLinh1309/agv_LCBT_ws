@@ -1,0 +1,61 @@
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+Visualization Manager:
+  Class: ''
+  Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid
+    Enabled: true
+    Value: true
+    Cell Size: 1
+    Alpha: 0.45
+    Color: 160; 160; 164
+    Plane Cell Count: 24
+  - Class: rviz_default_plugins/Map
+    Name: Map
+    Enabled: true
+    Value: true
+    Topic:
+      Value: /map
+      Durability Policy: Transient Local
+    Alpha: 0.85
+  - Class: rviz_default_plugins/LaserScan
+    Name: LaserScan
+    Enabled: true
+    Value: true
+    Topic:
+      Value: /scan
+      Reliability Policy: Best Effort
+    Style: Points
+    Size (Pixels): 4
+    Color Transformer: FlatColor
+    Color: 255; 48; 48
+  - Class: rviz_default_plugins/Axes
+    Name: Axes
+    Enabled: true
+    Value: true
+    Length: 0.65
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  - Class: rviz_default_plugins/FocusCamera
+  - Class: rviz_default_plugins/Measure
+  - Class: rviz_default_plugins/SetInitialPose
+    Topic: /initialpose
+  - Class: rviz_default_plugins/SetGoal
+    Topic: /goal_pose
+  - Class: rviz_default_plugins/PublishPoint
+    Topic: /clicked_point
+    Single click: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 45
+Window Geometry:
+  Width: 800
+  Height: 600
