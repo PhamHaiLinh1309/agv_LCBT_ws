@@ -30,6 +30,20 @@ def scan(msg):
                         step=msg.angle_increment, points=points))
 
 
+def wheels(msg):
+    """Match the URDF joints by name. JointState does not provide raw ticks."""
+    for i, name in enumerate(msg.name):
+        if name not in ("left_wheel_joint", "right_wheel_joint"):
+            continue
+        values = {}
+        if i < len(msg.velocity) and math.isfinite(msg.velocity[i]):
+            values["rpm"] = msg.velocity[i] * (30 / math.pi)
+        if i < len(msg.position) and math.isfinite(msg.position[i]):
+            values["position"] = msg.position[i]
+        if values:
+            record(name.removesuffix("_joint"), values)
+
+
 def grid(msg):
     info = msg.info
     if not (0 < info.width * info.height == len(msg.data) <= 16_777_216
@@ -51,7 +65,7 @@ def listen():
         from rclpy.signals import SignalHandlerOptions
         from rclpy.qos import QoSProfile, DurabilityPolicy, qos_profile_sensor_data
         from nav_msgs.msg import OccupancyGrid
-        from sensor_msgs.msg import LaserScan, Imu
+        from sensor_msgs.msg import LaserScan, Imu, JointState
         from tf2_ros import Buffer, TransformListener
         # The main HTTP thread owns SIGINT and SIGTERM, including systemd stop.
         rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
@@ -59,6 +73,7 @@ def listen():
         tf_buffer = Buffer()
         listener = TransformListener(tf_buffer, node)
         node.create_subscription(LaserScan, "/scan", scan, qos_profile_sensor_data)
+        node.create_subscription(JointState, "/joint_states", wheels, qos_profile_sensor_data)
         node.create_subscription(Imu, "/imu/data", lambda m: record(
             "imu", dict(frame=m.header.frame_id)), qos_profile_sensor_data)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)

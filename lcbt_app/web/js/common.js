@@ -5,6 +5,7 @@ const icons = {
   radar:
     "M20 8a9 9 0 1 1-4-4 M17 11a5 5 0 1 1-4-4 M12 12l9-9 M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
   usb: "M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3",
+  wheel: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 2v7m0 6v7M2 12h7m6 0h7",
   pulse: "M2 12h5l3-9 4 18 3-9h5",
   cpu: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14 0h3m-3-6h3",
   plus: "M5 12h14M12 5v14",
@@ -33,7 +34,7 @@ const lines = (rows) =>
   "</dl>";
 const sample = !document.documentElement.hasAttribute("data-monitor");
 let data = {},
-  page = 0,
+  page = !sample && location.hash === "#system" ? 3 : 0,
   mode = sample ? "map" : "scan",
   gridImage = null,
   gridVersion = null;
@@ -55,7 +56,8 @@ python3 scripts/agv_monitor.py
 http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /scan và SLAM để có /map. Giao diện chỉ đọc dữ liệu.</p>`
       : `<p>Máy chạy dịch vụ · ${escapeText(data.system.model)}</p><p>USB lấy từ Linux. ROS 2 · ${escapeText(data.ros)}. Không mở cổng serial hoặc gửi lệnh điều khiển.</p><code>/scan       LaserScan
 /map        OccupancyGrid
-/imu/data   Imu</code>`,
+/imu/data   Imu
+/joint_states   JointState</code><p>Hai ô encoder lấy trạng thái khớp bánh xe từ ROS 2. Cần kiểm tra nguồn phát để xác nhận đó là số đo thực.</p>`,
   );
 }
 $("#source").onclick = sourceInfo;

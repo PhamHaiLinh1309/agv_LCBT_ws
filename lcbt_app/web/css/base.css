@@ -53,8 +53,8 @@ nav,
   background: var(--plate);
 }
 header {
-  padding: 0 14px;
-  gap: 10px;
+  padding: 0 12px;
+  gap: 7px;
   border-bottom: 1px solid var(--line);
 }
 header img {
@@ -67,7 +67,8 @@ strong {
   font-weight: 900;
   color: #223748;
 }
-header span {
+header .advisor {
+  white-space: nowrap;
   font-size: 16px;
   color: #46505a;
   border-left: 1px solid #bdc5cc;

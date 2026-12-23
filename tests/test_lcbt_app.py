@@ -3,6 +3,7 @@
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -10,10 +11,11 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from lcbt_app import ros_monitor, server
+from lcbt_app import ros_monitor, server, system_info
 from lcbt_app.desktop import install, open_app
 
 
@@ -56,6 +58,28 @@ class MonitorTests(unittest.TestCase):
         for path in ("/server.py", "/assets/../server.py", "/js/../index.html", "/css/"):
             self.request(path, 404)
 
+    def test_wheel_joints_by_name_and_missing_measurements(self):
+        with patch.dict(ros_monitor.samples, clear=True):
+            ros_monitor.wheels(SimpleNamespace(
+                name=["right_wheel_joint", "other", "left_wheel_joint"],
+                position=[0.0], velocity=[-math.pi, 10.0, 0.0],
+            ))
+            state = json.loads(self.request("/state"))
+            self.assertAlmostEqual(state["right_wheel"]["rpm"], -30.0)
+            self.assertEqual(state["right_wheel"]["position"], 0.0)
+            self.assertEqual(state["left_wheel"]["rpm"], 0.0)
+            self.assertNotIn("position", state["left_wheel"])
+            self.assertNotIn("other", state)
+            ros_monitor.samples.clear()
+            ros_monitor.wheels(SimpleNamespace(
+                name=["left_wheel_joint", "right_wheel_joint"],
+                position=[1.5, math.nan], velocity=[],
+            ))
+            state = ros_monitor.snapshot()
+            self.assertEqual(state["left_wheel"]["position"], 1.5)
+            self.assertNotIn("rpm", state["left_wheel"])
+            self.assertNotIn("right_wheel", state)
+
     def test_ros_snapshot_and_map_version(self):
         with patch.dict(ros_monitor.samples, clear=True):
             state = json.loads(self.request("/state"))
@@ -68,6 +92,49 @@ class MonitorTests(unittest.TestCase):
             self.assertNotIn("cells", data)
             self.assertEqual(self.request("/grid?" + data["version"]), b"AA==")
             self.request("/grid?outdated", 404)
+
+
+class SystemTests(unittest.TestCase):
+    def test_ip_follows_default_route_and_refreshes(self):
+        self.addCleanup(system_info.ipv4.cache_clear)
+        system_info.ipv4.cache_clear()
+        routes = "wlan0 00000000 0 3 0 0 600 00000000"
+        with patch.object(system_info, "read", return_value=routes), \
+                patch.object(system_info.subprocess, "run") as run:
+            run.return_value.stdout = json.dumps([
+                {"ifname": "docker0", "addr_info": [{"local": "172.17.0.1"}]},
+                {"ifname": "wlan0", "addr_info": [{"local": "192.0.2.42"}]},
+            ])
+            self.assertEqual(system_info.ipv4(1), ("wlan0", "192.0.2.42"))
+            system_info.ipv4(1)
+            run.assert_called_once()
+            run.return_value.stdout = "[]"
+            self.assertEqual(system_info.ipv4(2), (None, None))
+            run.side_effect = FileNotFoundError
+            self.assertEqual(system_info.ipv4(3), (None, None))
+
+    def test_wireless_connected_off_and_unknown(self):
+        system_info.wireless.cache_clear()
+        self.addCleanup(system_info.wireless.cache_clear)
+        with patch.object(system_info, "command_text", side_effect=[
+            ":55:Other\n*:71:Lab: 1\n", "  Powered: no\n",
+            "", "Powered: yes", None, None,
+        ]):
+            wifi, bluetooth = system_info.wireless(1)
+            self.assertEqual(wifi, dict(connected=True, signal=71, ssid="Lab: 1"))
+            self.assertIs(bluetooth, False)
+            self.assertEqual(system_info.wireless(2), ({"connected": False}, True))
+            self.assertEqual(system_info.wireless(3), (None, None))
+
+    def test_fan_stopped_and_unavailable(self):
+        with tempfile.TemporaryDirectory() as home:
+            root = Path(home)
+            fan = root / "hwmon4"
+            fan.mkdir()
+            (fan / "name").write_text("pwmfan")
+            self.assertIsNone(system_info.fan_rpm(root))
+            (fan / "fan1_input").write_text("0")
+            self.assertEqual(system_info.fan_rpm(root), 0)
 
 
 class DesktopTests(unittest.TestCase):
@@ -92,11 +159,22 @@ class DesktopTests(unittest.TestCase):
         for active, operation in [(True, "restart"), (False, "systemd-run")]:
             with self.subTest(active=active), patch.object(open_app, "ready", side_effect=[False, True]), \
                     patch.object(open_app.shutil, "which", return_value=None), \
+                    patch.object(open_app, "open_webkit", return_value=False), \
                     patch.object(open_app.subprocess, "run") as run:
                 run.return_value.returncode = 0 if active else 3
                 self.assertEqual(open_app.main(), 0)
                 self.assertIn(operation, run.call_args_list[1].args[0])
                 self.assertEqual(run.call_args.args[0], ["xdg-open", open_app.URL])
+
+    def test_webkit_opens_system_without_external_browser(self):
+        with patch.object(open_app, "start_monitor"), \
+                patch.object(open_app.shutil, "which", return_value=None), \
+                patch.object(open_app, "open_webkit", return_value=True) as webkit, \
+                patch.object(open_app.subprocess, "run") as run:
+            self.assertEqual(open_app.main(), 0)
+            webkit.assert_called_once()
+            run.assert_not_called()
+            self.assertEqual(open_app.URL, "http://127.0.0.1:8765/#system")
 
     def test_manual_monitor_is_reused(self):
         with patch.object(open_app, "ready", return_value=True), \

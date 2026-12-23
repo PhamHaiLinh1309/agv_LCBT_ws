@@ -16,9 +16,24 @@ tắt trong cấu hình XDG, dùng menu ứng dụng. Biểu tượng dùng logo
 giao diện và trỏ trực tiếp tới bản mã trong repo.
 
 Ứng dụng chạy máy chủ dưới dạng dịch vụ tạm của người dùng, chờ `/health`
-rồi mở <http://127.0.0.1:8765/>. Có Chromium thì mở cửa sổ riêng, nếu không
-sẽ dùng trình duyệt mặc định qua `xdg-open`. Cần Python 3, systemd user và
-trình duyệt trên Ubuntu Desktop. Không cần Node.js, pip hay bước build web.
+rồi mở **Hệ thống** tại <http://127.0.0.1:8765/#system>. Ứng dụng ưu tiên
+Chromium, sau đó đến cửa sổ GTK 3 với WebKit2 4.1 qua PyGObject trên Pi.
+Nếu thiếu cả hai, ứng dụng gọi trình duyệt mặc định qua `xdg-open`.
+Cần Python 3 và systemd user. Không cần Node.js, pip hay bước build web.
+
+Thanh trên hiển thị địa chỉ gốc của trang đang mở, gồm cả cổng. Chạm vào
+địa chỉ để xem Hệ thống. Qua SSH, địa chỉ này có thể là localhost của
+laptop còn IPv4 trong Hệ thống luôn lấy từ máy chạy monitor.
+
+ROM là dung lượng phân vùng gốc `/`, gồm số đã dùng, tổng và phần còn
+khả dụng cho người dùng. Wi-Fi lấy tên mạng cùng tín hiệu từ bộ nhớ đệm
+của `nmcli`, Ethernet đọc `eth0`, Bluetooth đọc trạng thái bật/tắt của
+bộ điều hợp mặc định qua `bluetoothctl show`. Dấu — chỉ dữ liệu chưa có.
+Thông tin Wi-Fi, Bluetooth và IPv4 cập nhật
+khoảng 5 giây một lần. IPv4 lấy từ `ip`, ưu tiên giao diện có tuyến mặc định.
+Nhiệt độ, xung CPU và tốc độ quạt chỉ hiện khi Linux cung cấp số đo.
+Trong **Phần cứng**, cổng USB được nhận diện theo mã chip. Kiểm tra tab
+**Cảm biến** để biết ROS 2 đã nhận mẫu hay chưa.
 
 ## Cập nhật hằng ngày
 
@@ -48,10 +63,17 @@ nhật Python trong trường hợp này, dừng lệnh cũ bằng Ctrl+C rồi 
   workspace đã build nếu có. Cũng có thể dùng `python3 scripts/agv_monitor.py`
   trong terminal đã nạp môi trường mong muốn.
 
-Monitor chỉ đọc Linux, USB và các topic có sẵn (`/scan`, `/imu/data`, `/map`
-và TF). Khi chưa có ROS, vẫn xem được thông tin máy. Không gửi lệnh tới xe,
+Monitor chỉ đọc Linux, USB và các topic có sẵn (`/scan`, `/imu/data`, `/map`,
+`/joint_states` và TF). Khi chưa có ROS, vẫn xem được thông tin máy. Không gửi lệnh tới xe,
 không tự chạy driver, không giả lập số đo còn thiếu. Tên máy kết nối SSH
 không thay thế được địa chỉ localhost. Máy chủ chỉ lắng nghe tại 127.0.0.1.
+
+Trong **Phần cứng → Cảm biến**, hai ô encoder đọc `sensor_msgs/msg/JointState`
+từ `/joint_states` theo `left_wheel_joint` và `right_wheel_joint` trong URDF.
+Góc tính bằng rad, tốc độ đổi từ rad/s sang vòng/phút. Mỗi bên cập nhật
+riêng và báo mất sau 2 giây. Đây là trạng thái khớp do ROS cung cấp.
+Cần xác minh nguồn phát trước khi coi là số đo encoder trên xe.
+Monitor chưa có nguồn đếm xung thô từ Mega.
 
 ## Sửa ở đâu?
 

@@ -148,10 +148,16 @@ dialog button.action {
   }
   header {
     gap: 7px;
-    padding: 0 9px;
+    position: relative;
+    padding: 0 9px 16px;
   }
-  header span {
-    display: none;
+  header .advisor {
+    position: absolute;
+    left: 8px;
+    top: 35px;
+    padding: 0;
+    border: none;
+    font-size: 12px;
   }
   header img {
     width: 36px;

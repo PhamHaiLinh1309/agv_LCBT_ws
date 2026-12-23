@@ -11,7 +11,6 @@ const methods = {
   savitzky_golay: "Savitzky–Golay",
   constrained: "Constrained",
   pstmo: "PSTMO",
-  adaptive_hybrid: "Adaptive Hybrid",
 };
 const moduleKey = "lcbt-research-choice";
 const selection = { planner_id: "ThetaStar", execute_method: "pstmo" };

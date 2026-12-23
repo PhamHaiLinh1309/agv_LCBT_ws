@@ -2,22 +2,45 @@
 
 // ================= KHAI BAO CHAN =================
 
+// Encoder
 const byte EN_TRAI_A = 2;
 const byte EN_TRAI_B = 3;
-
 const byte EN_PHAI_A = 18;
 const byte EN_PHAI_B = 19;
 
-// Chan Enable BTS7960
+// BTS7960 trai
+const byte TRAI_RPWM = 5;
+const byte TRAI_LPWM = 6;
 const byte TRAI_REN = 22;
 const byte TRAI_LEN = 23;
+
+// BTS7960 phai
+const byte PHAI_RPWM = 7;
+const byte PHAI_LPWM = 8;
 const byte PHAI_REN = 24;
 const byte PHAI_LEN = 25;
 
-// ================= THONG SO THI NGHIEM =================
+// Do dien ap
+const byte VOLTAGE_ADC = A1;
 
-const int SO_VONG = 10;
-const float TI_SO_TRUYEN = 45.0;
+// ================= CAU HINH =================
+
+const float CPR_TRAI = 2062.0;
+const float CPR_PHAI = 2062.0;
+
+const int ENCODER_TRAI_SIGN = -1;
+const int ENCODER_PHAI_SIGN = 1;
+
+const bool DAO_CHIEU_TRAI = true;
+const bool DAO_CHIEU_PHAI = false;
+
+// Thong so thi nghiem
+const int PWM_MAX = 255;
+const int PWM_STEP = 10;
+
+const unsigned long CHU_KY_MAU = 100;
+const unsigned long THOI_GIAN_ON_DINH = 2000;
+const unsigned long THOI_GIAN_MOI_MUC = 5000;
 
 // ================= ENCODER =================
 
@@ -33,8 +56,6 @@ const int8_t bangDem[16] = {
     -1,  0,  0,  1,
      0,  1, -1,  0
 };
-
-// ================= NGAT ENCODER =================
 
 void capNhatTrai() {
     byte moi = (digitalRead(EN_TRAI_A) << 1) |
@@ -52,8 +73,6 @@ void capNhatPhai() {
     trangThaiPhai = moi;
 }
 
-// ================= DOC ENCODER =================
-
 void docEncoder(long &trai, long &phai) {
     noInterrupts();
 
@@ -61,49 +80,263 @@ void docEncoder(long &trai, long &phai) {
     phai = xungPhai;
 
     interrupts();
+
+    trai *= ENCODER_TRAI_SIGN;
+    phai *= ENCODER_PHAI_SIGN;
 }
 
-// ================= RESET ENCODER =================
+// ================= DIEU KHIEN DONG CO =================
 
-void resetEncoder() {
-    noInterrupts();
+void dungDongCo() {
+    analogWrite(TRAI_RPWM, 0);
+    analogWrite(TRAI_LPWM, 0);
 
-    xungTrai = 0;
-    xungPhai = 0;
+    analogWrite(PHAI_RPWM, 0);
+    analogWrite(PHAI_LPWM, 0);
 
-    interrupts();
+    digitalWrite(TRAI_REN, LOW);
+    digitalWrite(TRAI_LEN, LOW);
 
-    Serial.println("Da reset Encoder ve 0");
+    digitalWrite(PHAI_REN, LOW);
+    digitalWrite(PHAI_LEN, LOW);
 }
 
-// ================= TINH DO PHAN GIAI =================
+void dongCoTrai(int pwm) {
+    pwm = constrain(pwm, -255, 255);
 
-void tinhKetQua(const char *ten, long xung) {
-    Serial.println();
-    Serial.println(ten);
+    if (DAO_CHIEU_TRAI) {
+        pwm = -pwm;
+    }
 
-    if (xung == 0) {
-        Serial.println("Khong co xung");
+    digitalWrite(TRAI_REN, HIGH);
+    digitalWrite(TRAI_LEN, HIGH);
+
+    if (pwm >= 0) {
+        analogWrite(TRAI_LPWM, 0);
+        analogWrite(TRAI_RPWM, pwm);
+    } else {
+        analogWrite(TRAI_RPWM, 0);
+        analogWrite(TRAI_LPWM, -pwm);
+    }
+}
+
+void dongCoPhai(int pwm) {
+    pwm = constrain(pwm, -255, 255);
+
+    if (DAO_CHIEU_PHAI) {
+        pwm = -pwm;
+    }
+
+    digitalWrite(PHAI_REN, HIGH);
+    digitalWrite(PHAI_LEN, HIGH);
+
+    if (pwm >= 0) {
+        analogWrite(PHAI_LPWM, 0);
+        analogWrite(PHAI_RPWM, pwm);
+    } else {
+        analogWrite(PHAI_RPWM, 0);
+        analogWrite(PHAI_LPWM, -pwm);
+    }
+}
+
+void dieuKhienXe(int pwm) {
+    if (pwm == 0) {
+        dungDongCo();
         return;
     }
 
-    float CPR = abs(xung) / (float)SO_VONG;
+    dongCoTrai(pwm);
+    dongCoPhai(pwm);
+}
 
-    float PPR = CPR / (4.0 * TI_SO_TRUYEN);
+// ================= DO DIEN AP =================
 
-    float doPhanGiai = 360.0 / CPR;
+float docDienAp() {
+    int adc = analogRead(VOLTAGE_ADC);
 
-    Serial.print("Tong so dem: ");
-    Serial.println(xung);
+    return adc * 5.0 / 1023.0 * 4.0;
+}
 
-    Serial.print("So dem/vong banh xe: ");
-    Serial.println(CPR, 3);
+// ================= BIEN THI NGHIEM =================
 
-    Serial.print("PPR uoc tinh truoc hop so: ");
-    Serial.println(PPR, 3);
+bool dangDo = false;
 
-    Serial.print("Do phan giai (do/count): ");
-    Serial.println(doPhanGiai, 6);
+int chieuQuay = 1;
+int pwmHienTai = 0;
+
+unsigned long batDauMuc = 0;
+unsigned long lanLayMau = 0;
+
+long xungTraiCu = 0;
+long xungPhaiCu = 0;
+
+float tongRPMTrai = 0;
+float tongRPMPhai = 0;
+float tongDienAp = 0;
+
+float tongBinhPhuongTrai = 0;
+float tongBinhPhuongPhai = 0;
+
+int soMau = 0;
+
+// ================= BAT DAU MOT MUC PWM =================
+
+void batDauMucPWM() {
+    tongRPMTrai = 0;
+    tongRPMPhai = 0;
+    tongDienAp = 0;
+
+    tongBinhPhuongTrai = 0;
+    tongBinhPhuongPhai = 0;
+
+    soMau = 0;
+
+    dieuKhienXe(chieuQuay * pwmHienTai);
+
+    docEncoder(xungTraiCu, xungPhaiCu);
+
+    batDauMuc = millis();
+    lanLayMau = batDauMuc;
+}
+
+// ================= BAT DAU THI NGHIEM =================
+
+void batDauThiNghiem(int chieu) {
+    if (dangDo) return;
+
+    chieuQuay = chieu;
+    pwmHienTai = 0;
+    dangDo = true;
+
+    Serial.println();
+    Serial.println("===== KHAO SAT PWM - RPM =====");
+
+    Serial.println(
+        "PWM,RPM_TRAI,RPM_PHAI,CHENH_LECH,"
+        "STD_TRAI,STD_PHAI,DIEN_AP,SO_MAU"
+    );
+
+    batDauMucPWM();
+}
+
+// ================= XUAT KET QUA =================
+
+void xuatKetQua() {
+    if (soMau < 2) {
+        Serial.println("Khong du mau");
+        return;
+    }
+
+    float rpmTraiTB = tongRPMTrai / soMau;
+    float rpmPhaiTB = tongRPMPhai / soMau;
+
+    float dienApTB = tongDienAp / soMau;
+
+    float chenhLech = rpmTraiTB - rpmPhaiTB;
+
+    float phuongSaiTrai =
+        (tongBinhPhuongTrai -
+         tongRPMTrai * tongRPMTrai / soMau)
+         / (soMau - 1);
+
+    float phuongSaiPhai =
+        (tongBinhPhuongPhai -
+         tongRPMPhai * tongRPMPhai / soMau)
+         / (soMau - 1);
+
+    float stdTrai = sqrt(max(0.0f, phuongSaiTrai));
+    float stdPhai = sqrt(max(0.0f, phuongSaiPhai));
+
+    Serial.print(chieuQuay * pwmHienTai);
+    Serial.print(",");
+
+    Serial.print(rpmTraiTB, 3);
+    Serial.print(",");
+
+    Serial.print(rpmPhaiTB, 3);
+    Serial.print(",");
+
+    Serial.print(chenhLech, 3);
+    Serial.print(",");
+
+    Serial.print(stdTrai, 3);
+    Serial.print(",");
+
+    Serial.print(stdPhai, 3);
+    Serial.print(",");
+
+    Serial.print(dienApTB, 3);
+    Serial.print(",");
+
+    Serial.println(soMau);
+}
+
+// ================= XU LY THI NGHIEM =================
+
+void xuLyThiNghiem() {
+    if (!dangDo) return;
+
+    unsigned long hienTai = millis();
+
+    unsigned long dt = hienTai - lanLayMau;
+    unsigned long thoiGianChay = hienTai - batDauMuc;
+
+    if (dt >= CHU_KY_MAU) {
+        long trai, phai;
+
+        docEncoder(trai, phai);
+
+        long deltaTrai = trai - xungTraiCu;
+        long deltaPhai = phai - xungPhaiCu;
+
+        float rpmTrai =
+            deltaTrai * 60000.0 / (CPR_TRAI * dt);
+
+        float rpmPhai =
+            deltaPhai * 60000.0 / (CPR_PHAI * dt);
+
+        // Chi lay mau sau giai doan qua do
+
+        if (lanLayMau - batDauMuc >= THOI_GIAN_ON_DINH) {
+            tongRPMTrai += rpmTrai;
+            tongRPMPhai += rpmPhai;
+
+            tongBinhPhuongTrai += rpmTrai * rpmTrai;
+            tongBinhPhuongPhai += rpmPhai * rpmPhai;
+
+            tongDienAp += docDienAp();
+
+            soMau++;
+        }
+
+        xungTraiCu = trai;
+        xungPhaiCu = phai;
+
+        lanLayMau = hienTai;
+    }
+
+    // Chuyen sang muc PWM tiep theo
+
+    if (thoiGianChay >= THOI_GIAN_MOI_MUC) {
+
+        xuatKetQua();
+
+        if (pwmHienTai >= PWM_MAX) {
+            dungDongCo();
+            dangDo = false;
+
+            Serial.println("===== HOAN THANH =====");
+            return;
+        }
+
+        pwmHienTai += PWM_STEP;
+
+        if (pwmHienTai > PWM_MAX) {
+            pwmHienTai = PWM_MAX;
+        }
+
+        batDauMucPWM();
+    }
 }
 
 // ================= SETUP =================
@@ -111,25 +344,28 @@ void tinhKetQua(const char *ten, long xung) {
 void setup() {
     Serial.begin(115200);
 
-    // Vo hieu hoa driver dong co
+    // Driver dong co
+
+    pinMode(TRAI_RPWM, OUTPUT);
+    pinMode(TRAI_LPWM, OUTPUT);
     pinMode(TRAI_REN, OUTPUT);
     pinMode(TRAI_LEN, OUTPUT);
+
+    pinMode(PHAI_RPWM, OUTPUT);
+    pinMode(PHAI_LPWM, OUTPUT);
     pinMode(PHAI_REN, OUTPUT);
     pinMode(PHAI_LEN, OUTPUT);
 
-    digitalWrite(TRAI_REN, LOW);
-    digitalWrite(TRAI_LEN, LOW);
-    digitalWrite(PHAI_REN, LOW);
-    digitalWrite(PHAI_LEN, LOW);
+    dungDongCo();
 
-    // Cau hinh Encoder
+    // Encoder
+
     pinMode(EN_TRAI_A, INPUT_PULLUP);
     pinMode(EN_TRAI_B, INPUT_PULLUP);
 
     pinMode(EN_PHAI_A, INPUT_PULLUP);
     pinMode(EN_PHAI_B, INPUT_PULLUP);
 
-    // Doc trang thai ban dau
     trangThaiTrai =
         (digitalRead(EN_TRAI_A) << 1) |
          digitalRead(EN_TRAI_B);
@@ -138,7 +374,6 @@ void setup() {
         (digitalRead(EN_PHAI_A) << 1) |
          digitalRead(EN_PHAI_B);
 
-    // Ngat x4
     attachInterrupt(
         digitalPinToInterrupt(EN_TRAI_A),
         capNhatTrai, CHANGE
@@ -159,59 +394,35 @@ void setup() {
         capNhatPhai, CHANGE
     );
 
-    Serial.println("===== DO DO PHAN GIAI ENCODER =====");
-    Serial.println("r : Reset Encoder");
-    Serial.println("k : Tinh ket qua sau 10 vong");
-    Serial.println("p : Bat/tat hien thi lien tuc");
+    Serial.println("===== THI NGHIEM PWM - RPM =====");
+    Serial.println("w : Khao sat chieu tien");
+    Serial.println("s : Khao sat chieu lui");
+    Serial.println("x : Dung khan cap");
 }
 
 // ================= LOOP =================
 
-unsigned long thoiGian = 0;
-bool hienThi = true;
-
 void loop() {
-    long trai, phai;
-
-    if (Serial.available()) {
+    while (Serial.available()) {
         char lenh = Serial.read();
 
         switch (lenh) {
 
-            case 'r':
-                resetEncoder();
-                hienThi = true;
+            case 'w':
+                batDauThiNghiem(1);
                 break;
 
-            case 'p':
-                hienThi = !hienThi;
+            case 's':
+                batDauThiNghiem(-1);
                 break;
 
-            case 'k':
-                hienThi = false;
-
-                docEncoder(trai, phai);
-
-                Serial.println();
-                Serial.println("===== KET QUA THI NGHIEM =====");
-
-                tinhKetQua("ENCODER TRAI", trai);
-                tinhKetQua("ENCODER PHAI", phai);
-
-                Serial.println("=============================");
+            case 'x':
+                dungDongCo();
+                dangDo = false;
+                Serial.println("DA DUNG");
                 break;
         }
     }
 
-    if (hienThi && millis() - thoiGian >= 200) {
-        thoiGian = millis();
-
-        docEncoder(trai, phai);
-
-        Serial.print("Trai: ");
-        Serial.print(trai);
-
-        Serial.print(" | Phai: ");
-        Serial.println(phai);
-    }
+    xuLyThiNghiem();
 }

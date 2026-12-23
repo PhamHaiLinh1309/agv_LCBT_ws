@@ -132,3 +132,10 @@
     font-size: 14px;
   }
 }
+
+#view > .sheet .device .line {
+  min-height: 39px;
+}
+#view > .sheet .device dd {
+  font-size: 15px;
+}

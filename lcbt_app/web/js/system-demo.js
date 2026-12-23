@@ -92,7 +92,7 @@ function piOverview(load) {
     <section class="device">
       ${meter("CPU", load.cpu, 100, load.cpu + "%")}
       ${meter("RAM đã dùng", load.ram, 8, num(load.ram) + " / 8 GiB")}
-      ${meter("Ổ đĩa đã dùng", 23.6, 64, "23,6 / 64 GiB")}
+      ${meter("Lưu trữ (ROM) đã dùng", 23.6, 64, "23,6 / 64 GiB")}
       ${lines([
         ["Nhiệt độ CPU", num(load.temp) + " °C"],
         ["Xung nhịp", num(load.freq) + " GHz"],
@@ -146,6 +146,7 @@ function piNetwork() {
       ["Cổng mạng", "192.0.2.1"],
       ["Tín hiệu", piSample.signal + " dBm"],
       ["Ethernet", "Chưa cắm"],
+      ["Bluetooth", "Đang bật"],
     ])}</section>
     <section class="device"><h2>Phần mềm</h2>${lines([
       ["Tên máy", "lcbt-pi5"],

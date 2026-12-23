@@ -20,8 +20,7 @@ function headerData() {
   const pct = value ?? 0;
   $("#power").innerHTML =
     `<svg viewBox="0 0 34 20" aria-hidden="true"><rect x="1" y="2" width="28" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="31" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="4" y="5" width="${(22 * pct) / 100}" height="10" rx="1" fill="currentColor"/></svg>${value ?? "—"}%${!sample && value != null ? " · Tay" : ""}`;
-  $("#ip").textContent =
-    "IP " + (sample ? "192.0.2.5" : data.system?.ip || "—");
+  $("#ip").textContent = sample ? "Ngoại tuyến" : location.origin;
 }
 function hardwarePage(tab) {
   page = 1;
@@ -43,8 +42,6 @@ const wiring = [
     ["GND", "Mass chung"],
     ["D20", "BNO055 · SDA"],
     ["D21", "BNO055 · SCL"],
-    ["D16", "TX2 → chia áp → HC-05 RXD"],
-    ["D17", "RX2 ← HC-05 TXD"],
     ["USB-B", "USB-A trên Raspberry Pi"],
   ],
   [
@@ -212,19 +209,24 @@ function usbDetails(d) {
 
 function sensorDetails(d) {
   return (
-    '<div class="pair">' +
+    '<div class="sensorGrid">' +
     [
-      ["LiDAR", d.scan, "radar"],
-      ["IMU BNO055", d.imu, "pulse"],
+      ["LiDAR", d.scan, "radar", "/scan"],
+      ["IMU BNO055", d.imu, "pulse", "/imu/data"],
+      ["Encoder trái", d.left_wheel, "wheel", "D2 / D3"],
+      ["Encoder phải", d.right_wheel, "wheel", "D18 / D19"],
     ]
-      .map(([name, s, k]) => {
+      .map(([name, s, k, source]) => {
         const current = fresh(s);
         const rows = [
           ["Tín hiệu", current ? "Đang nhận" : s ? "Đã mất" : "Chưa nhận"],
         ];
-        if (current) rows.push(["Tần số", s.hz ? num(s.hz) + " Hz" : "—"]);
-        else if (s) rows.push(["Lần cuối", age(s) + " trước"]);
-        return `<section class="device"><h2>${icon(k)}${name}</h2>${lines(rows)}</section>`;
+        if (current) {
+          rows.push(["Tần số", s.hz != null ? num(s.hz) + " Hz" : "—"]);
+          if (s.rpm != null) rows.push(["Tốc độ khớp", num(s.rpm) + " vòng/phút"]);
+          if (s.position != null) rows.push(["Góc khớp", num(s.position, 2) + " rad"]);
+        } else if (s) rows.push(["Lần cuối", age(s) + " trước"]);
+        return `<section class="device"><h2>${icon(k)}${name}<small>${source}</small></h2>${lines(rows)}</section>`;
       })
       .join("") +
     "</div>"

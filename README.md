@@ -10,7 +10,7 @@ Workspace phát triển AGV dùng Raspberry Pi và Arduino Mega 2560.
   localhost chỉ đọc. Có sẵn [cấu hình RViz](docs/lcbt.rviz).
 - Tám thư mục trong `src/` và thư mục `udev/` đang giữ chỗ. Các trách nhiệm
   bên dưới mô tả thiết kế dự kiến. Chưa có package ROS 2 để build.
-- Lệnh USB `v` chỉ đo điện áp nguồn qua A1 trên Mega. Xem
+- Sketch khảo sát PWM–RPM đọc điện áp nguồn qua A1 trên Mega. Xem
   [sơ đồ cầu chia áp 30 kΩ / 10 kΩ và tụ 104](docs/PhanCung.md).
 
 ### Biểu tượng LCBT AGV trên Pi
@@ -22,7 +22,7 @@ python3 lcbt_app/desktop/install.py
 ```
 
 Bấm **LCBT AGV** trên Desktop hoặc trong menu ứng dụng để mở
-<http://127.0.0.1:8765/>. Sau khi push từ laptop, trên Pi chạy
+tab **Hệ thống** tại <http://127.0.0.1:8765/#system>. Sau khi push từ laptop, trên Pi chạy
 `git pull --ff-only` rồi mở lại biểu tượng. Xem [hướng dẫn và vị trí từng file](lcbt_app/README.md).
 Có thể chạy thủ công bằng `python3 scripts/agv_monitor.py`.
 
@@ -30,13 +30,15 @@ Có thể chạy thủ công bằng `python3 scripts/agv_monitor.py`.
 
 Mở [lcbt_app/web/index.html](lcbt_app/web/index.html) bằng trình duyệt. Chạm vào biểu tượng pin để
 nhập ADC A1. Mức pin 18650 4S4P được minh họa tuyến tính giữa 12,0 và 16,8 V.
-IP và ADC mẫu chỉ có khi mở trực tiếp. Monitor chưa tự đọc hai giá trị này.
+Thanh trên hiển thị địa chỉ trang đang mở. Chạm địa chỉ để xem IP của Pi.
+ADC A1 vẫn cần nhập tay.
 
 - **Hệ thống** trong bản HTML mẫu cho chọn ba mức tải, xem tài nguyên Pi,
   mạng, ROS 2 và các nhánh nguồn. Dòng đầu vào 5 V minh họa phép đo bên ngoài.
-  Monitor vẫn dùng trang thông tin thật hiện có.
+  Monitor hiển thị CPU, RAM, quạt, lưu trữ, Wi-Fi, Ethernet, Bluetooth, ROS 2 và USB.
 - **Phần cứng** mô phỏng lỗi chân và dữ liệu thô của LiDAR, IMU, hai encoder.
-  Qua localhost, tab Chân Mega dùng để đánh dấu dây đã kiểm tra trong phiên.
+  Qua localhost, hai ô encoder hiển thị trạng thái khớp bánh từ `/joint_states`.
+  Tab Chân Mega dùng để đánh dấu dây đã kiểm tra trong phiên.
 - **Mô-đun** lưu lựa chọn planner và phương pháp xử lý đường trong trình
   duyệt. Giao diện chưa gửi cấu hình tới Nav2.
 - **Xe 3D** hiển thị hai mô hình rút gọn từ `lcbt_app/web/assets/`. Bản sao

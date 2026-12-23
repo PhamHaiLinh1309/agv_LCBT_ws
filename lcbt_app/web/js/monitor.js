@@ -9,12 +9,12 @@ function showSheet() {
     title = "Cảm biến";
     body = sensorDetails(data);
   } else {
-    title = "Hệ thống";
+    title = data.system?.model || "Hệ thống";
     body = systemDetails(data);
   }
   if (!$(".sheet")) {
     const refresh = page === 1 && hardware === 0 && !sample;
-    view.innerHTML = `<section class="sheet"><div class="head"><h1>${title}</h1>${refresh ? '<button class="action">' + icon("refresh", 20) + "Quét lại</button>" : ""}</div><div id="rows" class="sheetBody"></div></section>`;
+    view.innerHTML = `<section class="sheet"><div class="head"><h1></h1>${refresh ? '<button class="action">' + icon("refresh", 20) + "Quét lại</button>" : ""}</div><div id="rows" class="sheetBody"></div></section>`;
     if (refresh)
       $(".head button").onclick = async (e) => {
         const b = e.currentTarget;
@@ -28,6 +28,7 @@ function showSheet() {
         b.innerHTML = icon("refresh", 20) + "Quét lại";
       };
   }
+  $(".head h1").textContent = title;
   $(".head h1").hidden = page === 1;
   $(".head").hidden = page === 1 && (sample || hardware !== 0);
   $("#rows").innerHTML = body;

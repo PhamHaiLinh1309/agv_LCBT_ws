@@ -24,8 +24,6 @@
 | D8         | Cầu H phải LPWM        | PWM              |
 | D24        | Cầu H phải R_EN        | Digital OUT      |
 | D25        | Cầu H phải L_EN        | Digital OUT      |
-| D16 / TX2  | HC-05 RXD                | UART Serial2 TX  |
-| D17 / RX2  | HC-05 TXD                | UART Serial2 RX  |
 | A1         | OUT cầu phân áp       | ADC              |
 | A2         | Cầu H trái R_IS        | ADC              |
 | A3         | Cầu H trái L_IS        | ADC              |
@@ -98,17 +96,6 @@ bno055
 | GND     | GND chung                   | Bắt buộc                                                                                 |
 | VIN/VCC | Theo đúng breakout BNO055 | Nếu board có chân VIN 3–5 V thì có thể cấp 5 V; module 3.3 V-only phải cấp 3.3 V |
 
-hc05
-
-| HC-05  | Nối tới                                                 | Ghi chú                                              |
-| ------ | --------------------------------------------------------- | ----------------------------------------------------- |
-| VCC    | 5 V logic                                                 | Áp dụng cho breakout HC-05 phổ biến có regulator |
-| GND    | GND chung                                                 | Bắt buộc                                            |
-| TXD    | Mega D17 / RX2                                            | 3.3 V từ HC-05 được Mega đọc trực tiếp        |
-| RXD    | Mega D16 / TX2 qua chia áp                               | Không đưa trực tiếp mức 5 V vào RXD của HC-05 |
-| KEY/EN | Để trống nếu không vào AT mode                      | Chỉ dùng khi cấu hình module                      |
-| STATE  | Để trống hoặc đưa vào một chân digital nếu cần | Không bắt buộc                                     |
-
 ### 3.7. Đo điện áp nguồn tại A1
 
 ```text
@@ -121,11 +108,10 @@ Nguồn (−) ──────────────────────
 Tụ 104 (100 nF) mắc song song với điện trở 10 kΩ, từ A1 xuống GND chung.
 Tỉ lệ chia áp là 10 / (30 + 10) = 1/4. Ví dụ, nguồn 12 V cho 3 V tại A1.
 
-Lệnh USB `v` chỉ đọc A1. [Firmware Mega](../firmware/mega_v2/mega_v2.ino)
-in số ADC thô, điện áp tại chân và điện áp nguồn ước tính theo công thức
-`V_nguồn = ADC × V_ref / 1023 × 4`. Giá trị `ADC_REF_V` mặc định là 5 V
-danh định. Đối chiếu với đồng hồ trước khi dùng kết quả để đặt ngưỡng.
-Khi ADC đạt 1023, firmware báo chạm trần và bỏ qua phép quy đổi.
+[Sketch khảo sát PWM–RPM](../firmware/mega_v2/mega_v2.ino) đọc A1 trong
+`docDienAp()` và tính `V_nguồn = ADC × 5,0 / 1023 × 4`. Tham chiếu 5 V
+là giá trị danh định. Đối chiếu với đồng hồ trước khi đặt ngưỡng.
+ADC đạt 1023 là chạm trần. Monitor bỏ qua phép quy đổi khi nhập số này.
 
 A2–A5 vẫn được ghi trong bảng đấu dây cho tín hiệu chẩn đoán R_IS/L_IS
 của BTS7960. Firmware hiện không đọc các chân này. Chỉ nối tín hiệu sau
@@ -154,10 +140,6 @@ Encoder trái A/B → D2/D3
 Encoder phải A/B → D18/D19
 
 BNO055 SDA/SCL → D20/D21
-
-HC-05 TXD → D17/RX2
-
-Mega D16/TX2 → chia áp 1 kΩ/2 kΩ → HC-05 RXD
 
 Điểm giữa 30 kΩ và 10 kΩ → A1, tụ 104 từ A1 xuống GND
 
@@ -188,8 +170,6 @@ code khai báo
 | MOTOR_R_LPWM | 8  |
 | MOTOR_R_REN  | 24 |
 | MOTOR_R_LEN  | 25 |
-| HC05_TX      | 16 |
-| HC05_RX      | 17 |
 | VOLTAGE_ADC  | A1 |
 | MOTOR_L_RIS  | A2 |
 | MOTOR_L_LIS  | A3 |
