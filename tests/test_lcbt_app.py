@@ -58,6 +58,22 @@ class MonitorTests(unittest.TestCase):
         for path in ("/server.py", "/assets/../server.py", "/js/../index.html", "/css/"):
             self.request(path, 404)
 
+    def test_odometry_preserves_sign_zero_and_missing_values(self):
+        with patch.dict(ros_monitor.samples, clear=True):
+            twist = SimpleNamespace(linear=SimpleNamespace(x=0.0), angular=SimpleNamespace(z=-0.56))
+            msg = SimpleNamespace(child_frame_id="base_link", twist=SimpleNamespace(twist=twist))
+            ros_monitor.odometry(msg)
+            odom = json.loads(self.request("/state"))["odom"]
+            self.assertEqual(odom["frame"], "base_link")
+            self.assertEqual(odom["linear"], 0.0)
+            self.assertEqual(odom["angular"], -0.56)
+            twist.linear.x = -0.125
+            twist.angular.z = math.nan
+            ros_monitor.odometry(msg)
+            odom = json.loads(self.request("/state"))["odom"]
+            self.assertEqual(odom["linear"], -0.125)
+            self.assertIsNone(odom["angular"])
+
     def test_wheel_joints_by_name_and_missing_measurements(self):
         with patch.dict(ros_monitor.samples, clear=True):
             ros_monitor.wheels(SimpleNamespace(

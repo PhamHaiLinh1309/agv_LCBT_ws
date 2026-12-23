@@ -189,7 +189,7 @@
 }
 .modelSheet {
   display: grid;
-  grid-template-rows: 58px 1fr 34px;
+  grid-template-rows: 58px minmax(0, 1fr) 58px;
   background: #303030;
 }
 .modelTools {
@@ -330,7 +330,7 @@
     margin-top: 12px;
   }
   .modelSheet {
-    grid-template-rows: auto 1fr 45px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .modelTools {
     flex-wrap: wrap;

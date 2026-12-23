@@ -44,6 +44,13 @@ def wheels(msg):
             record(name.removesuffix("_joint"), values)
 
 
+def odometry(msg):
+    twist = msg.twist.twist
+    record("odom", dict(frame=msg.child_frame_id,
+                        linear=twist.linear.x if math.isfinite(twist.linear.x) else None,
+                        angular=twist.angular.z if math.isfinite(twist.angular.z) else None))
+
+
 def grid(msg):
     info = msg.info
     if not (0 < info.width * info.height == len(msg.data) <= 16_777_216
@@ -64,7 +71,7 @@ def listen():
         import rclpy
         from rclpy.signals import SignalHandlerOptions
         from rclpy.qos import QoSProfile, DurabilityPolicy, qos_profile_sensor_data
-        from nav_msgs.msg import OccupancyGrid
+        from nav_msgs.msg import OccupancyGrid, Odometry
         from sensor_msgs.msg import LaserScan, Imu, JointState
         from tf2_ros import Buffer, TransformListener
         # The main HTTP thread owns SIGINT and SIGTERM, including systemd stop.
@@ -73,6 +80,7 @@ def listen():
         tf_buffer = Buffer()
         listener = TransformListener(tf_buffer, node)
         node.create_subscription(LaserScan, "/scan", scan, qos_profile_sensor_data)
+        node.create_subscription(Odometry, "/odom", odometry, qos_profile_sensor_data)
         node.create_subscription(JointState, "/joint_states", wheels, qos_profile_sensor_data)
         node.create_subscription(Imu, "/imu/data", lambda m: record(
             "imu", dict(frame=m.header.frame_id)), qos_profile_sensor_data)

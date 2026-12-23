@@ -141,9 +141,6 @@
 #progress.warn {
   color: #a6371c;
 }
-.previewModel {
-  grid-template-rows: 58px minmax(0, 1fr) 58px;
-}
 #speeds {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -176,9 +173,6 @@
   margin-top: 8px;
 }
 @media (max-width: 690px) and (orientation: portrait) {
-  .previewModel {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
   #speeds {
     grid-template-columns: repeat(2, 1fr);
     font-size: 14px;

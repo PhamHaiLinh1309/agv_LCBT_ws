@@ -55,24 +55,25 @@ const wheelParts = {
     ],
   },
 };
-function speedStrip() {
-  const unavailable = missingSensor(2) || missingSensor(3);
+function updateSpeeds() {
+  const left = sample ? !missingSensor(2) : fresh(data.left_wheel);
+  const right = sample ? !missingSensor(3) : fresh(data.right_wheel);
+  const motion = sample ? (left && right ? sim : null) : fresh(data.odom) ? data.odom : null;
   const readings = [
-    ["Bánh trái", sim.rpm[0] + " rpm", missingSensor(2)],
-    ["Bánh phải", sim.rpm[1] + " rpm", missingSensor(3)],
-    ["Vận tốc xe", num(sim.linear, 3) + " m/s", unavailable],
-    ["Vận tốc góc", num(sim.angular, 2) + " rad/s", unavailable],
+    [left ? (sample ? sim.rpm[0] : data.left_wheel.rpm) : null, "rpm", 1],
+    [right ? (sample ? sim.rpm[1] : data.right_wheel.rpm) : null, "rpm", 1],
+    [motion?.linear, "m/s", 3],
+    [motion?.angular, "rad/s", 2],
   ];
-  return `<div id="speeds">${readings
-    .map(
-      ([label, value, missing]) =>
-        `<div><small>${label}</small><b>${missing ? "—" : value}</b></div>`,
-    )
-    .join("")}</div>`;
+  document.querySelectorAll("#speeds b").forEach((element, i) => {
+    const [value, unit, digits] = readings[i];
+    const text = Number.isFinite(value) ? num(value, digits).replace(/,0$/, "") : "—";
+    element.textContent = text + " " + unit;
+  });
 }
 function modelPage() {
   $("#view").innerHTML =
-    `<section class="modelSheet ${sample ? "previewModel" : ""}"><div class="modelTools">
+    `<section class="modelSheet"><div class="modelTools">
  <select id="meshSelect" aria-label="Nguồn 3D"><option value="step">Xe.step</option><option value="urdf">vacuum_robot.urdf</option></select>
  <button data-angle="0">Góc nghiêng</button><button data-angle="1">Từ trên</button><button data-angle="2">Mặt bên</button><button data-angle="3">Mặt trước</button>
  </div><div id="stage"><canvas id="vehicle" tabindex="0" aria-label="Kéo để đổi góc nhìn xe 3D"></canvas>
@@ -86,7 +87,10 @@ function modelPage() {
        `<button id="${id}" aria-label="${title}">${icon(k)}</button>`,
    )
    .join("")}</div></div>
- ${sample ? speedStrip() : '<div class="status"><span>Kéo để xoay · Bản xem rút gọn</span><b>440 × 340 mm</b></div>'}</section>`;
+ <div id="speeds">${["Bánh trái", "Bánh phải", "Vận tốc xe", "Vận tốc góc"]
+   .map((label) => `<div><small>${label}</small><b></b></div>`)
+   .join("")}</div></section>`;
+  updateSpeeds();
   const c = $("#vehicle");
   const reset = (i) => {
     const [y, t] = [

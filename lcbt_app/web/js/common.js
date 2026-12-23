@@ -57,7 +57,8 @@ http://127.0.0.1:8765</code><p>Khởi động riêng driver LiDAR để có /sca
       : `<p>Máy chạy dịch vụ · ${escapeText(data.system.model)}</p><p>USB lấy từ Linux. ROS 2 · ${escapeText(data.ros)}. Không mở cổng serial hoặc gửi lệnh điều khiển.</p><code>/scan       LaserScan
 /map        OccupancyGrid
 /imu/data   Imu
-/joint_states   JointState</code><p>Hai ô encoder lấy trạng thái khớp bánh xe từ ROS 2. Cần kiểm tra nguồn phát để xác nhận đó là số đo thực.</p>`,
+/joint_states   JointState
+/odom       Odometry</code><p>Hai ô encoder lấy trạng thái khớp bánh xe từ ROS 2. Cần kiểm tra nguồn phát để xác nhận đó là số đo thực.</p>`,
   );
 }
 $("#source").onclick = sourceInfo;

@@ -4,7 +4,7 @@
 
 Đã cài và mở LCBT AGV trên Desktop Pi 5, Ubuntu 24.04, 800 × 600.
 [Ứng dụng](../../lcbt_app/README.md) chỉ đọc localhost. ROS 2 Jazzy đang
-nghe, chưa nhận scan, IMU, joint_states hoặc map. Tám thư mục ROS 2 trống. Protocol V2
+nghe, chưa nhận scan, IMU, joint_states, odom hoặc map. Tám thư mục ROS 2 trống. Protocol V2
 và Nav2 trên xe vẫn là kế hoạch.
 
 ## Đã làm
@@ -13,7 +13,7 @@ và Nav2 trên xe vẫn là kế hoạch.
   systemd user qua run_server.sh, mở /#system bằng Chromium, WebKit trên
   Pi này hoặc trình duyệt mặc định. scripts/agv_monitor.py vẫn chạy được.
 - system_info.py → /state → system.js hiển thị máy, IPv4, CPU, RAM, quạt,
-  ROM (/), Wi-Fi, Ethernet, Bluetooth, ROS và USB. USB theo mã chip, chưa xác minh phản hồi thiết bị.
+  ROM (/), Wi-Fi, Ethernet, Bluetooth, ROS và USB. USB theo mã chip.
 - Thanh trên dùng location.origin và tên GVHD. Đã bỏ HC-05 khỏi app và
   bảng chân, bỏ Adaptive Hybrid. wheels() đọc /joint_states theo URDF,
   sensorDetails() hiện hai bánh, chưa có nguồn đếm xung thô.
@@ -25,10 +25,10 @@ và Nav2 trên xe vẫn là kế hoạch.
 
 ## Kiểm chứng
 
-Đã rebase hai commit firmware lên d927fe8, range-diff khớp. Chưa push.
-Nhánh dự phòng backup/main-638c266 giữ lịch sử cũ.
+Xe 3D dùng updateSpeeds() đọc /joint_states và /odom. WebKit 800 × 600
+đã thử hàng tốc độ ở bản mẫu và localhost, kể cả 0, âm và mất mẫu giả lập.
 
-19 unittest đạt. Trên Pi đã kiểm tra desktop-file-validate, gio launch,
+20 unittest đạt. Trên Pi đã kiểm tra desktop-file-validate, gio launch,
 mở lại, AT-SPI qua 5 tab WebKit, đối chiếu IP và hai cổng USB với Linux.
 WebKit 800 × 600 thử 4 thẻ cảm biến, 5 phương pháp và thanh trên.
 Đã đối chiếu Wi-Fi, Bluetooth và lưu trữ trên Pi. Chưa nạp firmware.

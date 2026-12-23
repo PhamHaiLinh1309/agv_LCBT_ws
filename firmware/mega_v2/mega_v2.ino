@@ -39,8 +39,8 @@ const int PWM_MAX = 255;
 const int PWM_STEP = 10;
 
 const unsigned long CHU_KY_MAU = 100;
-const unsigned long THOI_GIAN_ON_DINH = 2000;
-const unsigned long THOI_GIAN_MOI_MUC = 5000;
+const unsigned long THOI_GIAN_ON_DINH = 5000;
+const unsigned long THOI_GIAN_MOI_MUC = 20000;
 
 // ================= ENCODER =================
 

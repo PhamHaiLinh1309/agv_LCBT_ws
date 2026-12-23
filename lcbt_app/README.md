@@ -64,7 +64,7 @@ nhật Python trong trường hợp này, dừng lệnh cũ bằng Ctrl+C rồi 
   trong terminal đã nạp môi trường mong muốn.
 
 Monitor chỉ đọc Linux, USB và các topic có sẵn (`/scan`, `/imu/data`, `/map`,
-`/joint_states` và TF). Khi chưa có ROS, vẫn xem được thông tin máy. Không gửi lệnh tới xe,
+`/joint_states`, `/odom` và TF). Khi chưa có ROS, vẫn xem được thông tin máy. Không gửi lệnh tới xe,
 không tự chạy driver, không giả lập số đo còn thiếu. Tên máy kết nối SSH
 không thay thế được địa chỉ localhost. Máy chủ chỉ lắng nghe tại 127.0.0.1.
 
@@ -74,6 +74,11 @@ Góc tính bằng rad, tốc độ đổi từ rad/s sang vòng/phút. Mỗi bê
 riêng và báo mất sau 2 giây. Đây là trạng thái khớp do ROS cung cấp.
 Cần xác minh nguồn phát trước khi coi là số đo encoder trên xe.
 Monitor chưa có nguồn đếm xung thô từ Mega.
+
+Trong **Xe 3D**, tốc độ từng bánh lấy từ `/joint_states`. Vận tốc xe
+và vận tốc góc lấy từ `twist.twist.linear.x` và `twist.twist.angular.z`
+của `/odom` (nav_msgs/Odometry) theo hệ trục `child_frame_id`. Dấu âm chỉ
+chiều ngược trục dương. Ô thiếu số đo hoặc đã quá 2 giây hiện dấu —.
 
 ## Sửa ở đâu?
 

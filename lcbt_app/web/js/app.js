@@ -18,6 +18,7 @@ function update() {
   btn.style.color = data.system && !sample ? "var(--good)" : "";
   headerData();
   if (page === 0) updatePlot();
+  else if (page === 5) updateSpeeds();
   else if (
     (!sample && page === 3) ||
     (page === 1 && (hardware === 0 || (!sample && hardware === 2)))

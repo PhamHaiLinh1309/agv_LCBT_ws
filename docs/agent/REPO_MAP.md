@@ -7,6 +7,7 @@
 | Ứng dụng LCBT, cài biểu tượng | [Cách chạy và từng màn hình](../../lcbt_app/README.md) | [desktop](../../lcbt_app/desktop/), install.py → open_app.py → run_server.sh |
 | Giao diện | [index.html](../../lcbt_app/web/index.html), [JS theo màn hình](../../lcbt_app/web/js/) | [CSS](../../lcbt_app/web/css/), app.js điều phối, tên *-demo.js chứa số mẫu |
 | Trạng thái máy và cảm biến | [Máy chủ](../../lcbt_app/server.py), [Linux](../../lcbt_app/system_info.py), [ROS](../../lcbt_app/ros_monitor.py) | [monitor.js](../../lcbt_app/web/js/monitor.js) đọc `/state`, `/grid?`. [Lệnh cũ](../../scripts/agv_monitor.py) gọi server.main |
+| Vận tốc xe 3D | `updateSpeeds()` trong vehicle-3d.js, `odometry()` trong ros_monitor.py | `/joint_states` và `/odom` |
 | Trạng thái bánh | `wheels()` trong ros_monitor.py, `sensorDetails()` trong hardware.js | `/joint_states`, tên khớp theo URDF, chưa có xung thô |
 | Bản đồ và LiDAR | `scan()`, `grid()`, `scan_transform()` trong ros_monitor.py | `/scan`, `/map`, TF tại thời điểm quét và [RViz](../lcbt.rviz) |
 | Mô hình xe 3D | [STEP](../../file_3D/Xe.step), [URDF](../../file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf) và [STL](../../file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/) | Bản sao nguyên gốc từ `agv_nav2_research_ws_bao`. [vehicle-3d.js](../../lcbt_app/web/js/vehicle-3d.js) dùng lưới rút gọn riêng. |
