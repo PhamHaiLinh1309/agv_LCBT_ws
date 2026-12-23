@@ -182,34 +182,27 @@ void xoaEncoder() {
     Serial.println("Da xoa bo dem encoder");
 }
 
-// ================= DOC ADC =================
+// ================= DO DIEN AP NGUON =================
+
+// Nguon -> 30 kOhm -> A1 -> 10 kOhm -> GND. Tu 104 song song voi 10 kOhm.
+const byte VOLTAGE_ADC = A1;
+const float ADC_REF_V = 5.0f;  // Gia tri danh dinh, can hieu chuan tren Mega.
+const float DIVIDER_GAIN = (30.0f + 10.0f) / 10.0f;
 
 void docADC() {
+    const int raw = analogRead(VOLTAGE_ADC);
+    const float pinVolts = raw * ADC_REF_V / 1023.0f;
 
-    Serial.println("===== GIA TRI ADC =====");
-
-    const char* ten[] = {
-        "A0 - Dien ap",
-        "A1 - Dong LM358",
-        "A2 - Trai R_IS",
-        "A3 - Trai L_IS",
-        "A4 - Phai R_IS",
-        "A5 - Phai L_IS"
-    };
-
-    for (int i = 0; i < 6; i++) {
-
-        int raw = analogRead(A0 + i);
-
-        float volt = raw * 5.0 / 1023.0;
-
-        Serial.print(ten[i]);
-        Serial.print(" | ADC: ");
-        Serial.print(raw);
-
-        Serial.print(" | Dien ap chan: ");
-        Serial.println(volt, 3);
+    Serial.print("A1 | ADC: ");
+    Serial.print(raw);
+    if (raw == 1023) {
+        Serial.println(" | ADC cham tran, kiem tra dien ap A1");
+        return;
     }
+    Serial.print(" | Dien ap chan (V): ");
+    Serial.print(pinVolts, 3);
+    Serial.print(" | Dien ap nguon (V): ");
+    Serial.println(pinVolts * DIVIDER_GAIN, 2);
 }
 
 // ================= KIEM TRA BNO055 =================
@@ -289,7 +282,7 @@ void huongDan() {
     Serial.println("c : Xoa encoder");
 
     Serial.println("i : Kiem tra BNO055");
-    Serial.println("v : Doc ADC");
+    Serial.println("v : Doc dien ap nguon qua A1");
     Serial.println("b : Kiem tra HC05");
 
     Serial.println("h : Hien thi huong dan");

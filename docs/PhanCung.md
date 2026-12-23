@@ -1,4 +1,3 @@
-
 | Thiết bị        | Cổng serial | Chip USB-UART |
 | ----------------- | ------------ | ------------- |
 | Arduino Mega 2560 | /dev/ttyUSB0 | CH340         |
@@ -27,8 +26,7 @@
 | D25        | Cầu H phải L_EN        | Digital OUT      |
 | D16 / TX2  | HC-05 RXD                | UART Serial2 TX  |
 | D17 / RX2  | HC-05 TXD                | UART Serial2 RX  |
-| A0         | OUT cầu phân áp       | ADC              |
-| A1         | OUT mạch shunt + LM358  | ADC              |
+| A1         | OUT cầu phân áp       | ADC              |
 | A2         | Cầu H trái R_IS        | ADC              |
 | A3         | Cầu H trái L_IS        | ADC              |
 | A4         | Cầu H phải R_IS        | ADC              |
@@ -60,8 +58,8 @@ bts7960 trái
 | LPWM               | Mega D6                   | PWM                                         |
 | R_EN               | Mega D22                  | Digital Enable                              |
 | L_EN               | Mega D23                  | Digital Enable                              |
-| R_IS               | Mega A2                   | Current sense / diagnostic; đọc bằng ADC |
-| L_IS               | Mega A3                   | Current sense / diagnostic; đọc bằng ADC |
+| R_IS               | Mega A2                   | Chân chẩn đoán, hiện không đọc |
+| L_IS               | Mega A3                   | Chân chẩn đoán, hiện không đọc |
 
 ga25 phải
 
@@ -88,8 +86,8 @@ bts7960 phải
 | LPWM               | Mega D8                   | PWM                                         |
 | R_EN               | Mega D24                  | Digital Enable                              |
 | L_EN               | Mega D25                  | Digital Enable                              |
-| R_IS               | Mega A4                   | Current sense / diagnostic; đọc bằng ADC |
-| L_IS               | Mega A5                   | Current sense / diagnostic; đọc bằng ADC |
+| R_IS               | Mega A4                   | Chân chẩn đoán, hiện không đọc |
+| L_IS               | Mega A5                   | Chân chẩn đoán, hiện không đọc |
 
 bno055
 
@@ -111,21 +109,27 @@ hc05
 | KEY/EN | Để trống nếu không vào AT mode                      | Chỉ dùng khi cấu hình module                      |
 | STATE  | Để trống hoặc đưa vào một chân digital nếu cần | Không bắt buộc                                     |
 
-3.7. Các tín hiệu ADC: đo áp và R_IS/L_IS
+### 3.7. Đo điện áp nguồn tại A1
 
-| Tín hiệu đo    | Nối tới | Ghi chú                                                  |
-| ----------------- | --------- | --------------------------------------------------------- |
-|                   |           |                                                           |
-|                   |           |                                                           |
-| R_IS cầu H trái | Mega A2   | Đọc current-sense/diagnostic của nhánh R cầu H trái |
-| L_IS cầu H trái | Mega A3   | Đọc current-sense/diagnostic của nhánh L cầu H trái |
-| R_IS cầu H phải | Mega A4   | Đọc current-sense/diagnostic của nhánh R cầu H phải |
-| L_IS cầu H phải | Mega A5   | Đọc current-sense/diagnostic của nhánh L cầu H phải |
-| GND hai mạch đo | GND chung | Phải chung mốc tham chiếu với ADC Mega                |
+```text
+Nguồn (+) ──[30 kΩ]──┬──────── Arduino Mega A1
+                     ├──[10 kΩ]──┐
+                     └──|| 104───┤
+Nguồn (−) ───────────────────────┴── GND Mega
+```
 
-Cảnh báo ADC: Điện áp đi vào A0, A1, A2, A3, A4 và A5 phải luôn nằm trong dải 0–5 V. R_IS/L_IS chỉ được nối vào ADC sau khi xác nhận bo cầu H thực tế có đầu IS tham chiếu GND và mức điện áp phù hợp với Mega.
+Tụ 104 (100 nF) mắc song song với điện trở 10 kΩ, từ A1 xuống GND chung.
+Tỉ lệ chia áp là 10 / (30 + 10) = 1/4. Ví dụ, nguồn 12 V cho 3 V tại A1.
 
-Vai trò của R_IS/L_IS: giữ bốn chân này như bốn kênh ADC phụ để giám sát current-sense/diagnostic của từng nửa cầu H. Mạch shunt + LM358 tại A1 vẫn là kênh đo dòng độc lập. Không cộng trực tiếp R_IS và L_IS nếu chưa xác định đặc tuyến IS của đúng module; nên hiệu chuẩn R_IS/L_IS bằng cách so sánh với dòng đo từ shunt.
+Lệnh USB `v` chỉ đọc A1. [Firmware Mega](../firmware/mega_v2/mega_v2.ino)
+in số ADC thô, điện áp tại chân và điện áp nguồn ước tính theo công thức
+`V_nguồn = ADC × V_ref / 1023 × 4`. Giá trị `ADC_REF_V` mặc định là 5 V
+danh định. Đối chiếu với đồng hồ trước khi dùng kết quả để đặt ngưỡng.
+Khi ADC đạt 1023, firmware báo chạm trần và bỏ qua phép quy đổi.
+
+A2–A5 vẫn được ghi trong bảng đấu dây cho tín hiệu chẩn đoán R_IS/L_IS
+của BTS7960. Firmware hiện không đọc các chân này. Chỉ nối tín hiệu sau
+khi xác nhận mức điện áp và mốc GND phù hợp với Mega.
 
 tổng quan
 
@@ -155,9 +159,7 @@ HC-05 TXD → D17/RX2
 
 Mega D16/TX2 → chia áp 1 kΩ/2 kΩ → HC-05 RXD
 
-OUT đo áp → A0
-
-OUT đo dòng LM358 → A1
+Điểm giữa 30 kΩ và 10 kΩ → A1, tụ 104 từ A1 xuống GND
 
 R_IS cầu H trái → A2
 
@@ -173,24 +175,23 @@ Tất cả GND logic, cảm biến, encoder, cầu H và mạch ADC phải có c
 
 code khai báo
 
-| ENC_L_A           | 2  |
-| ----------------- | -- |
-| ENC_L_B           | 3  |
-| ENC_R_A           | 18 |
-| ENC_R_B           | 19 |
-| MOTOR_L_RPWM      | 5  |
-| MOTOR_L_LPWM      | 6  |
-| MOTOR_L_REN       | 22 |
-| MOTOR_L_LEN       | 23 |
-| MOTOR_R_RPWM      | 7  |
-| MOTOR_R_LPWM      | 8  |
-| MOTOR_R_REN       | 24 |
-| MOTOR_R_LEN       | 25 |
-| HC05_TX           | 16 |
-| HC05_RX           | 17 |
-| VOLTAGE_ADC       | A0 |
-| SHUNT_CURRENT_ADC | A1 |
-| MOTOR_L_RIS       | A2 |
-| MOTOR_L_LIS       | A3 |
-| MOTOR_R_RIS       | A4 |
-| MOTOR_R_LIS       | A5 |
+| ENC_L_A      | 2  |
+| ------------ | -- |
+| ENC_L_B      | 3  |
+| ENC_R_A      | 18 |
+| ENC_R_B      | 19 |
+| MOTOR_L_RPWM | 5  |
+| MOTOR_L_LPWM | 6  |
+| MOTOR_L_REN  | 22 |
+| MOTOR_L_LEN  | 23 |
+| MOTOR_R_RPWM | 7  |
+| MOTOR_R_LPWM | 8  |
+| MOTOR_R_REN  | 24 |
+| MOTOR_R_LEN  | 25 |
+| HC05_TX      | 16 |
+| HC05_RX      | 17 |
+| VOLTAGE_ADC  | A1 |
+| MOTOR_L_RIS  | A2 |
+| MOTOR_L_LIS  | A3 |
+| MOTOR_R_RIS  | A4 |
+| MOTOR_R_LIS  | A5 |

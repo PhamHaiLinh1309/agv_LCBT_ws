@@ -1,12 +1,38 @@
+# AGV LCBT
+
+Workspace phát triển AGV dùng Raspberry Pi và Arduino Mega 2560.
+
+## Trạng thái hiện tại
+
+- [Firmware Mega](firmware/mega_v2/mega_v2.ino) dùng lệnh ký tự qua USB để
+  thử phần cứng, có lệnh làm quay động cơ. Serial Protocol V2 vẫn là kế hoạch.
+- [Giao diện giám sát](docs/agv-selector.html) hiển thị dữ liệu mẫu khi mở
+  trực tiếp. Chạy `python3 scripts/agv_monitor.py` rồi mở
+  `http://127.0.0.1:8765/` để xem dữ liệu mà [monitor](scripts/agv_monitor.py)
+  nhận được. Có sẵn [cấu hình RViz](docs/lcbt.rviz).
+- Tám thư mục trong `src/` và thư mục `udev/` đang giữ chỗ. Các trách nhiệm
+  bên dưới mô tả thiết kế dự kiến. Chưa có package ROS 2 để build.
+- Lệnh USB `v` chỉ đo điện áp nguồn qua A1 trên Mega. Xem
+  [sơ đồ cầu chia áp 30 kΩ / 10 kΩ và tụ 104](docs/PhanCung.md).
+
+## Tiếp tục công việc với agent
+
+Đọc [bàn giao mới nhất](docs/agent/PROGRESS.md) để biết việc đã làm, kết quả
+kiểm tra và bước tiếp theo. [AGENTS.md](AGENTS.md) hướng dẫn agent tự cập nhật
+sau mỗi mốc. Xem [cách bật hook Codex và tra cứu theo việc](docs/agent/README.md).
 
 ## Cấu trúc thư mục
 
 ```text
 agv_LCBT_ws/
+├── .codex/
+├── AGENTS.md
 ├── docs/
+│   └── agent/
 ├── firmware/
 │   └── mega_v2/
 ├── scripts/
+├── tests/
 ├── src/
 │   ├── agv_base/
 │   ├── agv_bringup/
@@ -60,18 +86,13 @@ Arduino Mega.
 
 #### `src/agv_power/`
 
-Package giám sát nguồn và tín hiệu chẩn đoán của driver động cơ.
+Package giám sát điện áp nguồn.
 
 Trách nhiệm dự kiến:
 
-- Chuyển giá trị ADC A0 thành điện áp pin sau khi hiệu chuẩn cầu phân áp.
-- Theo dõi các kênh BTS7960 IS tại A2, A3, A4 và A5 sau khi đặc tuyến thực tế
-  đã được xác minh.
-- Phát cảnh báo điện áp và trạng thái nguồn theo ngưỡng cấu hình.
-
-Robot không sử dụng mạch shunt và LM358. A1 không được sử dụng. Package này
-không được tạo dữ liệu dòng pin tổng, công suất hoặc SOC coulomb-counting khi
-không có cảm biến phù hợp.
+- Quy đổi ADC thô từ A1 theo cầu chia áp 30 kΩ / 10 kΩ và điện áp tham
+  chiếu đã hiệu chuẩn. Nếu nhận điện áp nguồn đã quy đổi thì dùng trực tiếp.
+- Phát cảnh báo điện áp theo ngưỡng cấu hình.
 
 #### `src/agv_safety/`
 
@@ -157,7 +178,7 @@ Nội dung dự kiến:
 
 - Đọc encoder hai bánh.
 - Đọc BNO055 qua I2C.
-- Đọc ADC theo thứ tự A0, A2, A3, A4, A5.
+- Đọc điện áp nguồn qua A1.
 - Điều khiển hai BTS7960 và PID tốc độ từng bánh.
 - Quản lý arm/disarm, watchdog và trạng thái lỗi.
 - Đóng gói telemetry và xử lý lệnh từ Raspberry Pi.
@@ -208,9 +229,3 @@ PWM/enable BTS7960, PID tốc độ bánh và watchdog độc lập.
 
 Raspberry Pi phụ trách ROS 2, wheel odometry, xử lý IMU, LiDAR, EKF, SLAM,
 localization, Nav2, thuật toán nghiên cứu và phát lệnh vận tốc xuống Mega.
-
-## Trạng thái hiện tại
-
-Workspace hiện mới có cây thư mục ban đầu và tài liệu README này. Chưa có ROS 2
-package hoàn chỉnh, firmware, Serial Protocol V2, launch file, cấu hình Nav2 hay
-bằng chứng build/test trên Raspberry Pi 5.
