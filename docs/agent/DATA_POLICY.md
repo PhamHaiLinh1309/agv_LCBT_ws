@@ -12,8 +12,8 @@
 
 ## Khi báo cáo kết quả
 
-- [HTML](../agv-selector.html) mở trực tiếp dùng dữ liệu mẫu. Khi chạy qua
-  [monitor](../../scripts/agv_monitor.py), kiểm tra trạng thái ROS, tuổi mẫu,
+- [HTML](../../lcbt_app/web/index.html) mở trực tiếp dùng dữ liệu mẫu. Khi chạy qua
+  [monitor](../../lcbt_app/server.py), kiểm tra trạng thái ROS, tuổi mẫu,
   frame và TF. Thiếu dữ liệu không có nghĩa giá trị đo bằng 0.
 - Phân biệt kiểm tra cú pháp, mô phỏng và thử trên robot. Lưu điều kiện,
   lệnh, đơn vị, phiên bản và đường dẫn kết quả. Giữ nguyên dữ liệu gốc.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LCBT AGV
+Comment=Mở giao diện giám sát robot trên máy này
+Exec=/usr/bin/python3 "@LAUNCHER@"
+Icon=@LOGO@
+Terminal=false
+Categories=Utility;
+StartupNotify=false

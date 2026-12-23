@@ -1,0 +1,282 @@
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1 {
+  font-size: 25px;
+  letter-spacing: -0.4px;
+}
+h2 {
+  font-size: 21px;
+}
+p,
+dt {
+  color: var(--mute);
+  font-size: 15px;
+}
+.line {
+  min-height: 43px;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+}
+dd {
+  font-weight: 700;
+  max-width: 60%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet {
+  grid-column: 1/-1;
+  padding: 20px 26px;
+  overflow: auto;
+}
+.head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.pair {
+  gap: 15px;
+}
+.device {
+  padding: 18px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.device h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.device h2 svg,
+.amber {
+  color: var(--accent);
+}
+.sheetBody > p {
+  margin-top: 8px;
+}
+.sheet .line {
+  min-height: 58px;
+}
+.sheet dt {
+  font-size: 16px;
+}
+.sheet dd {
+  font-size: 16px;
+  max-width: 70%;
+}
+dialog {
+  background: #fff;
+  color: #1d303f;
+  border: 1px solid #a3aeb8;
+  width: min(490px, 94%);
+  border-radius: 16px;
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #000a;
+}
+dialog p {
+  margin: 14px 0;
+  line-height: 1.5;
+  color: #445260;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+dialog button {
+  width: 100%;
+  margin-top: 20px;
+}
+code {
+  font-size: 14px;
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #edf2f5;
+  padding: 13px;
+  line-height: 1.7;
+  border-radius: 8px;
+}
+[hidden] {
+  display: none !important;
+}
+.sheet {
+  grid-row: 1/-1;
+}
+.device {
+  background: white;
+}
+.action {
+  background: #1d669e;
+  color: white;
+}
+dialog {
+  border-radius: 8px;
+  max-height: 95dvh;
+  overflow: auto;
+}
+dialog .row button {
+  margin: 0;
+  width: auto;
+}
+dialog button.action {
+  width: 100%;
+}
+#message p {
+  margin: 12px 0;
+}
+#message small {
+  color: var(--mute);
+}
+@media (max-width: 690px) and (orientation: portrait) {
+  body {
+    display: block;
+  }
+  main {
+    width: 100%;
+    height: 100dvh;
+    min-height: 590px;
+    grid-template-rows: 56px 1fr 62px;
+  }
+  header {
+    gap: 7px;
+    padding: 0 9px;
+  }
+  header span {
+    display: none;
+  }
+  header img {
+    width: 36px;
+    height: 36px;
+  }
+  strong {
+    font-size: 18px;
+  }
+  time {
+    font-size: 15px;
+  }
+  #view {
+    grid-template-rows: 104px minmax(0, 1fr) 52px;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    padding: 3px;
+  }
+  .bar button {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 12px;
+    padding: 0;
+    min-width: 0;
+    min-height: 46px;
+  }
+  #dock {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    box-shadow: 4px 0 10px #0003;
+  }
+  .status {
+    flex-wrap: wrap;
+    gap: 0;
+    font-size: 13px;
+  }
+  nav {
+    padding: 0;
+    gap: 0;
+  }
+  nav button {
+    font-size: 13px;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .sheet {
+    padding: 14px;
+  }
+  .pair {
+    display: grid;
+  }
+  .head {
+    align-items: center;
+    gap: 8px;
+  }
+  .head button {
+    padding: 0 10px;
+    flex-shrink: 0;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .sheet .line {
+    min-height: 46px;
+  }
+  dialog {
+    padding: 15px;
+  }
+  .field input[type="range"] {
+    width: 90px;
+  }
+}
+#ip,
+#power {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#ip {
+  font-size: 15px;
+  gap: 8px;
+}
+#power {
+  font-size: 17px;
+  color: #176348;
+  padding: 0 6px;
+}
+#power svg {
+  width: 32px;
+}
+header #source {
+  font-size: 14px;
+}
+.tabs,
+.choices,
+.panelFoot,
+.modelTools,
+.pinTop,
+.pinFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tabs {
+  background: var(--plate);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 12px;
+  gap: 5px;
+}
+.tabs button,
+.modelTools button {
+  flex: 1;
+  white-space: nowrap;
+}
+.tabs [aria-pressed="true"],
+.choices [aria-pressed="true"],
+.modelTools [aria-pressed="true"] {
+  background: #d5e9fa;
+  border-color: #7cafd7;
+  color: #104f85;
+}
+#view:has(.tabs) {
+  grid-template-rows: 58px minmax(0, 1fr);
+}

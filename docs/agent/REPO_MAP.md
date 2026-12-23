@@ -4,9 +4,11 @@
 | --- | --- | --- |
 | Dây, ADC, encoder, chiều động cơ | [Bảng chân](../PhanCung.md) | [Sketch Mega](../../firmware/mega_v2/mega_v2.ino) và [quy ước đo áp A1](DATA_POLICY.md) |
 | Lệnh USB, HC-05, BNO055 | `setup()`, `loop()`, `huongDan()` trong sketch | USB 115200, Serial2 9600. Đây là chương trình thử từng chức năng |
-| Trạng thái máy và cảm biến | [Monitor](../../scripts/agv_monitor.py) tại `ports()`, `listen()`, `snapshot()` | [Giao diện](../agv-selector.html) tìm `data-monitor`, `/state`, `/grid?` |
-| Bản đồ và LiDAR | `scan()`, `grid()`, `scan_transform()` trong monitor | `/scan`, `/map`, TF tại thời điểm quét và [RViz](../lcbt.rviz) |
-| Mô hình xe 3D | [STEP](../../file_3D/Xe.step), [URDF](../../file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf) và [STL](../../file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/) | Bản sao nguyên gốc từ `agv_nav2_research_ws_bao`. `modelPage()` trong HTML dùng lưới rút gọn riêng. |
+| Ứng dụng LCBT, cài biểu tượng | [Cách chạy và từng màn hình](../../lcbt_app/README.md) | [desktop](../../lcbt_app/desktop/), install.py → open_app.py → run_server.sh |
+| Giao diện | [index.html](../../lcbt_app/web/index.html), [JS theo màn hình](../../lcbt_app/web/js/) | [CSS](../../lcbt_app/web/css/), app.js điều phối, tên *-demo.js chứa số mẫu |
+| Trạng thái máy và cảm biến | [Máy chủ](../../lcbt_app/server.py), [Linux](../../lcbt_app/system_info.py), [ROS](../../lcbt_app/ros_monitor.py) | [monitor.js](../../lcbt_app/web/js/monitor.js) đọc `/state`, `/grid?`. [Lệnh cũ](../../scripts/agv_monitor.py) gọi server.main |
+| Bản đồ và LiDAR | `scan()`, `grid()`, `scan_transform()` trong ros_monitor.py | `/scan`, `/map`, TF tại thời điểm quét và [RViz](../lcbt.rviz) |
+| Mô hình xe 3D | [STEP](../../file_3D/Xe.step), [URDF](../../file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf) và [STL](../../file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/) | Bản sao nguyên gốc từ `agv_nav2_research_ws_bao`. [vehicle-3d.js](../../lcbt_app/web/js/vehicle-3d.js) dùng lưới rút gọn riêng. |
 | Quy trình agent | [Quy tắc](../../AGENTS.md) và [chỉ mục](README.md) | [Hook Codex](../../.codex/hooks.json), [xử lý hook](../../scripts/agent_context.py), [kiểm tra](../../scripts/check_repository_docs.py) |
 
 ## Thiết kế ROS 2

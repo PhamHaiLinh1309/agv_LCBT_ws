@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LCBT · Giám sát AGV</title>
+  <link rel="icon" href="assets/utc.png" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/map.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/panels.css" />
+  <link rel="stylesheet" href="css/system.css" />
+  <link rel="stylesheet" href="css/preview.css" />
+  <!-- Classic scripts share state in this order, including offline file:// previews. -->
+  <script defer src="assets/step-mesh.js"></script>
+  <script defer src="assets/urdf-mesh.js"></script>
+  <script defer src="js/common.js"></script>
+  <script defer src="js/map-demo.js"></script>
+  <script defer src="js/map.js"></script>
+  <script defer src="js/hardware.js"></script>
+  <script defer src="js/sensor-demo.js"></script>
+  <script defer src="js/modules.js"></script>
+  <script defer src="js/vehicle-3d.js"></script>
+  <script defer src="js/system.js"></script>
+  <script defer src="js/system-demo.js"></script>
+  <script defer src="js/monitor.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <!-- University of Transport and Communications: https://www.utc.edu.vn/Assets/images/favicon-96x96.png -->
+      <img
+        alt="Đại học Giao thông vận tải"
+        src="assets/utc.png"
+      />
+      <strong>LCBT</strong>
+      <button id="ip" aria-label="Địa chỉ IP của Pi"></button>
+      <button id="source" aria-label="Xem nguồn dữ liệu"></button>
+      <button id="power" aria-label="Pin 4S4P"></button><time></time>
+    </header>
+    <section id="view" aria-label="Nội dung"></section>
+    <nav aria-label="Chức năng"></nav>
+  </main>
+  <dialog aria-labelledby="title">
+    <h2 id="title"></h2>
+    <div id="message"></div>
+    <form method="dialog"><button class="action">Đóng</button></form>
+  </dialog>
+</body>
+</html>

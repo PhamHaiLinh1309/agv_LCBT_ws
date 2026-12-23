@@ -6,28 +6,40 @@ Workspace phát triển AGV dùng Raspberry Pi và Arduino Mega 2560.
 
 - [Firmware Mega](firmware/mega_v2/mega_v2.ino) dùng lệnh ký tự qua USB để
   thử phần cứng, có lệnh làm quay động cơ. Serial Protocol V2 vẫn là kế hoạch.
-- [Giao diện giám sát](docs/agv-selector.html) hiển thị dữ liệu mẫu khi mở
-  trực tiếp. Chạy `python3 scripts/agv_monitor.py` rồi mở
-  `http://127.0.0.1:8765/` để xem dữ liệu mà [monitor](scripts/agv_monitor.py)
-  nhận được. Có sẵn [cấu hình RViz](docs/lcbt.rviz).
+- [Ứng dụng LCBT AGV](lcbt_app/README.md) có bản xem thử và máy chủ
+  localhost chỉ đọc. Có sẵn [cấu hình RViz](docs/lcbt.rviz).
 - Tám thư mục trong `src/` và thư mục `udev/` đang giữ chỗ. Các trách nhiệm
   bên dưới mô tả thiết kế dự kiến. Chưa có package ROS 2 để build.
 - Lệnh USB `v` chỉ đo điện áp nguồn qua A1 trên Mega. Xem
   [sơ đồ cầu chia áp 30 kΩ / 10 kΩ và tụ 104](docs/PhanCung.md).
 
+### Biểu tượng LCBT AGV trên Pi
+
+Sau khi lấy repo về Pi, chạy một lần từ thư mục gốc bằng tài khoản Ubuntu Desktop.
+
+```bash
+python3 lcbt_app/desktop/install.py
+```
+
+Bấm **LCBT AGV** trên Desktop hoặc trong menu ứng dụng để mở
+<http://127.0.0.1:8765/>. Sau khi push từ laptop, trên Pi chạy
+`git pull --ff-only` rồi mở lại biểu tượng. Xem [hướng dẫn và vị trí từng file](lcbt_app/README.md).
+Có thể chạy thủ công bằng `python3 scripts/agv_monitor.py`.
+
 ### Xem thử màn hình 800 × 600
 
-Mở `docs/agv-selector.html` bằng trình duyệt. Chạm vào biểu tượng pin để
+Mở [lcbt_app/web/index.html](lcbt_app/web/index.html) bằng trình duyệt. Chạm vào biểu tượng pin để
 nhập ADC A1. Mức pin 18650 4S4P được minh họa tuyến tính giữa 12,0 và 16,8 V.
 IP và ADC mẫu chỉ có khi mở trực tiếp. Monitor chưa tự đọc hai giá trị này.
 
 - **Hệ thống** trong bản HTML mẫu cho chọn ba mức tải, xem tài nguyên Pi,
   mạng, ROS 2 và các nhánh nguồn. Dòng đầu vào 5 V minh họa phép đo bên ngoài.
   Monitor vẫn dùng trang thông tin thật hiện có.
-- **Phần cứng → Chân Mega** dùng để đánh dấu dây đã kiểm tra trong phiên.
+- **Phần cứng** mô phỏng lỗi chân và dữ liệu thô của LiDAR, IMU, hai encoder.
+  Qua localhost, tab Chân Mega dùng để đánh dấu dây đã kiểm tra trong phiên.
 - **Mô-đun** lưu lựa chọn planner và phương pháp xử lý đường trong trình
   duyệt. Giao diện chưa gửi cấu hình tới Nav2.
-- **Xe 3D** hiển thị hai mô hình rút gọn đã nhúng trong HTML. Bản sao
+- **Xe 3D** hiển thị hai mô hình rút gọn từ `lcbt_app/web/assets/`. Bản sao
   [Xe.step](file_3D/Xe.step), [vacuum_robot.urdf](file_3D/vacuum_robot_gazebo/urdf/vacuum_robot.urdf)
   và [ba tệp STL](file_3D/vacuum_robot_gazebo/models/vacuum_robot/meshes/)
   nằm trong `file_3D/`. URDF giữ nguyên URI `package://vacuum_robot_gazebo`
@@ -53,6 +65,12 @@ agv_LCBT_ws/
 │   └── vacuum_robot_gazebo/
 ├── firmware/
 │   └── mega_v2/
+├── lcbt_app/
+│   ├── desktop/
+│   ├── web/
+│   ├── server.py
+│   ├── system_info.py
+│   └── ros_monitor.py
 ├── scripts/
 ├── tests/
 ├── src/

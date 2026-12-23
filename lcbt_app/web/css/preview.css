@@ -1,0 +1,201 @@
+/* Offline bench preview */
+.sensorGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sensorGrid button {
+  background: white;
+  border: 1px solid #c5d0db;
+  padding: 14px 16px;
+  display: block;
+  text-align: left;
+  border-radius: 8px;
+}
+.sensorGrid button:active {
+  background: #e2effb;
+}
+.sensorGrid h2,
+.previewRow,
+.pinCheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sensorGrid h2 {
+  font-size: 18px;
+  justify-content: flex-start;
+  color: #17517f;
+}
+.sensorGrid h2 span {
+  margin-left: auto;
+  font-size: 14px;
+  color: #146744;
+}
+.sensorGrid h2 span.warn,
+.warn {
+  color: #a6371c;
+}
+.sensorGrid output {
+  display: block;
+  font-size: 23px;
+  margin: 10px 0 5px;
+}
+.sensorGrid small {
+  font-size: 14px;
+  font-weight: 400;
+  color: #4a6176;
+}
+.previewRow {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.previewRow h2 {
+  font-size: 19px;
+}
+.sensorGrid + .previewRow {
+  margin: 12px 0 0;
+}
+.rawContainer .line {
+  min-height: 43px !important;
+}
+.rawTable {
+  width: 100%;
+  font-size: 16px;
+  border-collapse: collapse;
+  background: white;
+}
+.rawTable td,
+.rawTable th {
+  padding: 9px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.rawTable th {
+  background: #e2eaf2;
+}
+.pinCheck {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-height: 53px;
+}
+.pinNote {
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+.hasFault::after {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  background: #a6371c;
+  color: #fff;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: bold;
+}
+.rawContainer {
+  font-variant-numeric: tabular-nums;
+}
+.rawTable {
+  table-layout: fixed;
+}
+.rawTable th:first-child,
+.rawTable td:first-child {
+  text-align: left;
+}
+.rawTable th:first-child {
+  width: 30%;
+}
+#piDetails .head small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #526170;
+}
+#calibration .action {
+  background: #1d669e;
+}
+.pinCheck span {
+  flex: 1;
+  font-size: 14px;
+}
+.pinCheck small {
+  font-size: 13px;
+  font-weight: 700;
+}
+.pinCheck.fault {
+  background: #fff2eb;
+  border-color: #da7958;
+}
+.pinFoot select {
+  max-width: 210px;
+}
+#progress {
+  font-size: 15px;
+}
+#progress.warn {
+  color: #a6371c;
+}
+.previewModel {
+  grid-template-rows: 58px minmax(0, 1fr) 58px;
+}
+#speeds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  background: #263340;
+  color: white;
+  text-align: center;
+  font-size: 16px;
+}
+#speeds small {
+  display: block;
+  color: #c4d3e3;
+  font-size: 13px;
+}
+#speeds b {
+  font-variant-numeric: tabular-nums;
+}
+#calibration input {
+  min-height: 40px;
+  width: 112px;
+  text-align: right;
+}
+#calibration label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0;
+}
+#calibration button {
+  margin-top: 8px;
+}
+@media (max-width: 690px) and (orientation: portrait) {
+  .previewModel {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #speeds {
+    grid-template-columns: repeat(2, 1fr);
+    font-size: 14px;
+    padding: 6px;
+    gap: 6px;
+  }
+  .sensorGrid {
+    grid-template-columns: 1fr;
+  }
+  .rawTable {
+    font-size: 13px;
+  }
+  .rawTable td,
+  .rawTable th {
+    padding: 9px 4px;
+  }
+  .pinFoot {
+    flex-wrap: wrap;
+  }
+}

@@ -2,32 +2,35 @@
 
 ## Hiện tại
 
-[HTML](../agv-selector.html) 800 × 600 có trang Hệ thống mở rộng khi mở
-trực tiếp. Monitor giữ giao diện số đo cũ. Tám thư mục ROS 2 còn trống.
-Protocol V2 và Nav2 trên xe vẫn là kế hoạch.
+Ứng dụng 800 × 600 ở [lcbt_app](../../lcbt_app/README.md). Sau git pull
+mở lại LCBT AGV để nạp mã mới. Monitor localhost chỉ đọc.
+Tám thư mục ROS 2 còn trống. Protocol V2 và Nav2 trên xe vẫn là kế hoạch.
 
 ## Đã làm
 
-- piPage có Tổng quan, Nguồn điện, Mạng & ROS 2. piPreview chứa ba mức tải
-  mẫu. Dòng 5 V minh họa đồng hồ ngoài, PMIC không thấy mọi tải USB và 5 V.
-- headerData và powerPage dùng IP mẫu và ADC nhập tay. Pin 18650 4S4P
-  đã xác nhận, mốc 12,0–16,8 V chỉ minh họa. Lệnh v đọc A1, mạch 30 kΩ /
-  10 kΩ có tụ 104, nhân 4. A2–A5 chỉ đi dây. pinList để đối chiếu thủ công.
-- modulePage lưu lựa chọn cục bộ. modelPage dùng lưới rút gọn nhúng sẵn.
-  file_3D/ lưu Xe.step, URDF và ba STL gốc. Giữ URI package://vacuum_robot_gazebo.
-  Logo UTC 46 px tại 800 × 600.
+- web/ tách CSS, JS theo màn hình, logo và lưới 3D. HTML cũ chuyển tới
+  bản xem thử. scripts/agv_monitor.py gọi server.py. system_info.py đọc Linux.
+  ros_monitor.py nghe ROS, để luồng HTTP quản lý tín hiệu dừng.
+- desktop/install.py cài biểu tượng. open_app.py khởi động lại dịch vụ
+  systemd user tạm và mở localhost. run_server.sh nạp Jazzy nếu có.
+- Mở trực tiếp web/index.html để mô phỏng. Tốc độ bánh, hiệu chuẩn, kiểm tra
+  chân, encoder và mức tải Pi là mẫu. Dòng vào 5 V cần phép đo ngoài.
+- Pin 18650 4S4P đã xác nhận. Mốc 12,0–16,8 V minh họa. Lệnh v đọc A1,
+  cầu 30 kΩ / 10 kΩ có tụ 104, nhân 4. A2–A5 chỉ đi dây. Bản gốc STEP,
+  URDF và STL trong file_3D/. Chưa gửi lựa chọn Nav2.
 
 ## Kiểm chứng
 
-- Chromium 800 × 600 đã thử ba mức tải, chuyển tab, chạm IP, kiểm tra trang
-  monitor với phản hồi giả lập. Không có số đo dòng thực từ Pi.
-- Trước đó đã thử bản đồ, hai mô hình, ADC và monitor với Jazzy, so khớp
-  năm tệp gốc, biên dịch Mega. Chưa nạp firmware hoặc đo trên xe.
+14 unittest, cú pháp JS và shell, desktop-file-validate với HOME tạm,
+check_repository_docs.py và git diff --check đạt. Chromium 800 × 600 thử
+mẫu và localhost, 5 tab, kéo hai mô hình và bánh quay mẫu. Đã thử bật,
+restart, dừng dịch vụ trên laptop với Jazzy cục bộ và chạy lệnh cũ thiếu ROS.
+Trước đó đã thử monitor với Jazzy và biên dịch Mega. Chưa nạp firmware.
 
 ## Còn mở và bước tiếp
 
-- Thử cảm ứng trên Pi. Khi nối dữ liệu thật, cần IP, ADC từ agv_base,
-  kiểm tra khả năng đọc PMIC và nguồn đo dòng ngoài. Đối chiếu đồng hồ,
-  hiệu chuẩn ADC_REF_V và đường cong pin theo [quy ước đo](DATA_POLICY.md).
-  Chưa gửi lựa chọn Nav2.
+- Sau khi push và pull, chạy python3 lcbt_app/desktop/install.py trên Pi
+  bằng tài khoản Desktop. Chưa thử trực tiếp biểu tượng và cảm ứng trên Pi.
+- Khi nối xe thật cần IP, ADC từ agv_base, kiểm tra PMIC và nguồn đo dòng.
+  Hiệu chuẩn ADC_REF_V, encoder và đường cong pin theo [quy ước](DATA_POLICY.md).
 - Ba hook Codex [chờ duyệt](README.md) tại lần kiểm tra gần nhất.

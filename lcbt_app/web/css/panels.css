@@ -1,0 +1,359 @@
+#hardware {
+  overflow: auto;
+  padding: 18px 24px;
+  min-height: 0;
+}
+#hardware .line {
+  min-height: 54px;
+}
+#hardware .line dd {
+  font-size: 17px;
+}
+.pinTop,
+.pinFoot,
+.panelFoot {
+  justify-content: space-between;
+}
+.pinFoot,
+.panelFoot {
+  color: #526170;
+  font-size: 15px;
+}
+.pinTop select {
+  min-width: 230px;
+}
+.pinTop b {
+  font-size: 16px;
+  color: #105a93;
+}
+#pins {
+  margin: 14px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#pins label {
+  display: flex;
+  align-items: center;
+  background: white;
+  min-height: 59px;
+  gap: 10px;
+  border: 1px solid #cbd4db;
+  border-radius: 6px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+#pins label:has(:checked) {
+  background: #e7f5ee;
+  border-color: #8bc7aa;
+}
+#pins strong {
+  font-size: 16px;
+  min-width: 47px;
+  letter-spacing: 0;
+  color: #17517f;
+}
+#pins label span {
+  font-size: 15px;
+}
+.secondary,
+#pinReset {
+  border-color: #bcc6cf;
+  background: white;
+}
+#batteryPanel,
+.moduleSheet,
+.modelSheet {
+  grid-row: 1/-1;
+  min-height: 0;
+  overflow: auto;
+}
+#batteryPanel {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 24px;
+}
+#chargeBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--line);
+  padding: 18px;
+  background: white;
+  border-radius: 8px;
+}
+#chargeBox p {
+  margin: 2px 0;
+  font-size: 16px;
+}
+#chargeBox output {
+  font-weight: 800;
+  font-size: 43px;
+  color: #185e44;
+}
+#pack {
+  display: flex;
+  gap: 5px;
+  padding: 6px;
+  border: 2px solid #466454;
+  border-radius: 8px;
+  width: 160px;
+  height: 65px;
+  margin: 20px 0 5px;
+  position: relative;
+}
+#pack:after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: 17px;
+  width: 6px;
+  height: 26px;
+  background: #466454;
+  border-radius: 0 3px 3px 0;
+}
+#pack i {
+  flex: 1;
+  border-radius: 2px;
+  background: #d6dfe2;
+}
+#chargeBox dl {
+  width: 100%;
+  margin-top: 14px;
+}
+#powerForm {
+  padding-top: 7px;
+}
+#powerForm label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+}
+#powerForm input {
+  width: 120px;
+  border: 1px solid #bec8d1;
+  border-radius: 4px;
+  min-height: 44px;
+  text-align: center;
+  font-weight: bold;
+}
+#powerForm p {
+  font-size: 15px;
+  color: var(--mute);
+  margin: 10px 0;
+}
+.moduleSheet {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.moduleSheet .head {
+  margin: 0;
+}
+.moduleSheet h1 {
+  font-size: 22px;
+}
+.moduleSheet h2 {
+  font-size: 17px;
+  margin-bottom: 9px;
+  color: #364b5b;
+}
+.moduleSheet .choices {
+  display: grid;
+  gap: 8px;
+}
+.choices button {
+  border: 1px solid #c7d1db;
+  background: white;
+  min-height: 56px;
+  font-size: 16px;
+  padding: 0 4px;
+}
+.choices button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px #2475b7;
+}
+#planners {
+  grid-template-columns: repeat(5, 1fr);
+}
+#methods {
+  grid-template-columns: repeat(3, 1fr);
+}
+.panelFoot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#moduleSummary {
+  font-size: 16px;
+  font-weight: 700;
+}
+.modelSheet {
+  display: grid;
+  grid-template-rows: 58px 1fr 34px;
+  background: #303030;
+}
+.modelTools {
+  background: var(--plate);
+  padding: 6px 10px;
+  gap: 3px;
+}
+.modelTools select {
+  min-width: 178px;
+  margin-right: 12px;
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+#stage canvas {
+  position: absolute;
+  inset: 0;
+}
+#stage .badge {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  color: #f2f4f6;
+  font-size: 15px;
+  pointer-events: none;
+}
+#stage .magnify {
+  display: grid;
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  gap: 6px;
+}
+.magnify button {
+  background: #f9fafb;
+  color: #36424b;
+}
+#modelStatus {
+  font-size: 18px;
+  position: absolute;
+  inset: 44% 0 auto;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}
+@media (max-width: 690px) and (orientation: portrait) {
+  nav button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  header {
+    gap: 3px;
+  }
+  header strong {
+    font-size: 15px;
+  }
+  header time,
+  #source svg {
+    display: none;
+  }
+  header #ip,
+  header #power,
+  header #source {
+    padding: 0 2px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  #ip svg {
+    display: none;
+  }
+  #power svg {
+    width: 22px;
+  }
+  header img {
+    width: 32px;
+    height: 32px;
+  }
+  .tabs {
+    padding: 3px;
+    gap: 1px;
+  }
+  .tabs button,
+  .modelTools button {
+    padding: 0 3px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  #hardware,
+  .moduleSheet {
+    padding: 13px;
+  }
+  .pinTop select {
+    min-width: 0;
+    width: 53%;
+  }
+  #pins,
+  #batteryPanel {
+    grid-template-columns: 1fr;
+  }
+  #pins label {
+    min-height: 48px;
+  }
+  .pinTop b,
+  .pinFoot,
+  .panelFoot {
+    font-size: 13px;
+  }
+  .panelFoot,
+  .moduleSheet .head {
+    flex-wrap: wrap;
+  }
+  .moduleSheet {
+    display: block;
+  }
+  .moduleSheet h2 {
+    margin: 13px 0 6px;
+  }
+  .moduleSheet .head button {
+    min-height: 38px;
+  }
+  #planners,
+  #methods {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .choices button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .panelFoot {
+    margin-top: 12px;
+  }
+  .modelSheet {
+    grid-template-rows: auto 1fr 45px;
+  }
+  .modelTools {
+    flex-wrap: wrap;
+  }
+  .modelTools select {
+    width: 100%;
+    margin: 0;
+  }
+}
+#stage {
+  background: radial-gradient(ellipse at 47% 36%, #56616d, #30363f 83%);
+}
+#stage .badge {
+  font-weight: 700;
+  color: #e9edf4;
+}
+#vehicle {
+  filter: drop-shadow(0 10px 8px #080d1555);
+}
+#powerForm .action {
+  background: #1d669e;
+  border-color: #1d669e;
+  color: #fff;
+}
+#powerForm .action:active {
+  background: #144c77;
+}
+#hardware .sheet {
+  padding: 0;
+}

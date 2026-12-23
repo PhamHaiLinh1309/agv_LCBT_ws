@@ -18,10 +18,21 @@ Khi thay đổi hook, chạy `python3 -m unittest discover -s tests -p 'test_age
 [Bộ thử](../../tests/test_agent_context.py) gọi lệnh trong cấu hình bằng
 sự kiện giả lập và repo Git tạm, không cần kết nối với robot.
 
-## Monitor
+## Ứng dụng LCBT AGV
+
+Mở [web/index.html](../../lcbt_app/web/index.html) để xem mẫu. Trên Pi,
+chạy `python3 lcbt_app/desktop/install.py` một lần rồi mở **LCBT AGV**.
+Sau khi cập nhật repo, mở lại biểu tượng. Xem [hướng dẫn](../../lcbt_app/README.md).
 
 ```bash
-python3 -m py_compile scripts/agv_monitor.py
+python3 -m unittest discover -s tests -p 'test_lcbt_app.py' -v
+bash -n lcbt_app/desktop/run_server.sh
+```
+
+## Monitor thủ công
+
+```bash
+python3 -m py_compile scripts/agv_monitor.py lcbt_app/*.py lcbt_app/desktop/*.py
 python3 scripts/agv_monitor.py
 ```
 
