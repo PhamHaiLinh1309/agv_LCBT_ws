@@ -218,6 +218,14 @@
   font-size: 15px;
   pointer-events: none;
 }
+#motionSource {
+  position: absolute;
+  bottom: 12px;
+  left: 18px;
+  color: #f2f4f6;
+  font-size: 14px;
+  pointer-events: none;
+}
 #stage .magnify {
   display: grid;
   position: absolute;

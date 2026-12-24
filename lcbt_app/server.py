@@ -2,10 +2,13 @@
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import ros_monitor, system_info
+from . import manual, ros_monitor, system_info
+
+gamepad = manual.ManualMonitor()
 
 WEB = Path(__file__).resolve().parent / "web"
 HOST = "127.0.0.1"
@@ -30,8 +33,29 @@ def static_file(url):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # Reuse connections for frequent /manual and /state polls over SSH.
+    protocol_version = "HTTP/1.1"
+    timeout = 5
+    disable_nagle_algorithm = True
+
     def log_message(self, *args):
         pass
+
+    def manual_events(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        previous = None
+        try:
+            while True:
+                # Coalesce rapid input into the latest sample, without queuing frames.
+                previous = gamepad.snapshot(previous)
+                self.wfile.write(b"data: " + json.dumps(previous).encode() + b"\n\n")
+                time.sleep(1 / 60)
+        except (ConnectionError, TimeoutError):
+            return  # The viewer left the page or stopped reading.
 
     def do_GET(self):
         port = self.server.server_port
@@ -44,6 +68,10 @@ class Handler(BaseHTTPRequestHandler):
             mime = "text/html; charset=utf-8"
         elif path == "/health":
             body, mime = b"lcbt-agv", "text/plain"
+        elif path == "/manual":
+            body, mime = json.dumps(gamepad.snapshot()).encode(), "application/json"
+        elif path == "/manual/events":
+            return self.manual_events()
         elif path == "/state":
             state = ros_monitor.snapshot()
             state.update(ports=system_info.ports(), system=system_info.system_info())

@@ -148,9 +148,14 @@ canvas:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#metric {
+#metric,
+#mapSpeed {
   flex: none;
   font-weight: 600;
+}
+#mapSpeed {
+  color: var(--accent);
+  white-space: nowrap;
 }
 #panel svg {
   color: inherit;

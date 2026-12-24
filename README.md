@@ -39,6 +39,9 @@ ADC A1 vẫn cần nhập tay.
 - **Phần cứng** mô phỏng lỗi chân và dữ liệu thô của LiDAR, IMU, hai encoder.
   Qua localhost, hai ô encoder hiển thị trạng thái khớp bánh từ `/joint_states`.
   Tab Chân Mega dùng để đánh dấu dây đã kiểm tra trong phiên.
+- **Chế độ → Thủ công** xem tay cầm, PWM và phản hồi ROS 2. Localhost
+  tiếp tục theo dõi khi đổi tab. Bản đồ, Xe 3D và Thủ công dùng chung vận
+  tốc từ `/odom`. Ứng dụng chỉ đọc. **Tự động** chưa khả dụng.
 - **Mô-đun** lưu lựa chọn planner và phương pháp xử lý đường trong trình
   duyệt. Giao diện chưa gửi cấu hình tới Nav2.
 - **Xe 3D** hiển thị hai mô hình rút gọn từ `lcbt_app/web/assets/`. Bản sao
@@ -66,6 +69,7 @@ agv_LCBT_ws/
 │   ├── Xe.step
 │   └── vacuum_robot_gazebo/
 ├── firmware/
+│   ├── mega_v2_control/
 │   └── mega_v2/
 ├── lcbt_app/
 │   ├── desktop/
@@ -211,6 +215,12 @@ nhiệm tương ứng.
 ### `firmware/`
 
 Chứa mã nguồn chạy trên các vi điều khiển của robot.
+
+#### [GameSir và Mega 2560](firmware/mega_v2_control/README.md)
+
+Dùng `python3 firmware/mega_v2_control/gamesir.py` trên Pi để đọc tay cầm
+Bluetooth. Chế độ mặc định không mở serial. Sketch điều khiển thử riêng
+chỉ dùng khi đã kiểm tra nút, xác nhận cổng và kê bánh.
 
 #### `firmware/mega_v2/`
 

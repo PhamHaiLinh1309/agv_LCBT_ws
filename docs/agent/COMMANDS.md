@@ -49,3 +49,14 @@ dùng `source /opt/ros/jazzy/setup.bash`. Khi cần xem RViz, dùng
 - Nếu đã cài Arduino CLI và core AVR, có thể biên dịch ngoại tuyến bằng
   `arduino-cli compile --fqbn arduino:avr:mega firmware/mega_v2`.
   Lệnh này không nạp chương trình vào Mega.
+
+## GameSir trên Pi
+
+Chỉ xem dữ liệu và kiểm tra ngoại tuyến, không nạp hoặc điều khiển xe.
+
+```bash
+python3 -m unittest discover -s tests -p 'test_manual.py' -v
+python3 firmware/mega_v2_control/gamesir.py --once
+python3 -m unittest discover -s firmware/mega_v2_control -v
+arduino-cli compile --fqbn arduino:avr:mega firmware/mega_v2_control
+```

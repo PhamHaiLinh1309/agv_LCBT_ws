@@ -39,7 +39,9 @@ async function loadGrid(m) {
     signal: AbortSignal.timeout(4000),
   });
   if (!r.ok) throw Error("Map unavailable");
-  const bytes = atob(await r.text());
+  const body = await r.text();
+  if (data.map?.version !== m.version) return;
+  const bytes = atob(body);
   const image = document.createElement("canvas");
   image.width = m.w;
   image.height = m.h;
@@ -53,10 +55,27 @@ async function loadGrid(m) {
     pixels.data[j + 3] = 255;
   }
   ctx.putImageData(pixels, 0, 0);
-  if (data.map?.version !== m.version) return;
   gridImage = image;
   gridVersion = m.version;
 }
+// Keep one download active independently of /state and the visible tab.
+let loadingGrid = false, failedGrid = null;
+async function refreshGrid() {
+  const m = data.map;
+  if (sample || mode !== "map" || !m || loadingGrid || gridVersion === m.version) return;
+  loadingGrid = true;
+  try {
+    await loadGrid(m);
+    failedGrid = null;
+  } catch {
+    failedGrid = m.version;
+  } finally {
+    loadingGrid = false;
+  }
+  if (data.map?.version !== m.version) refreshGrid();
+  else if (page === 0 && mode === "map") updatePlot();
+}
+
 let currentPoll;
 function poll() {
   if (currentPoll) return currentPoll;
@@ -67,18 +86,7 @@ function poll() {
       });
       if (!r.ok) throw Error();
       data = await r.json();
-      if (
-        data.map &&
-        page === 0 &&
-        mode === "map" &&
-        gridVersion !== data.map.version
-      ) {
-        try {
-          await loadGrid(data.map);
-        } catch {
-          data.map = null;
-        }
-      }
+      refreshGrid();
     } catch {
       data = {};
       gridImage = null;

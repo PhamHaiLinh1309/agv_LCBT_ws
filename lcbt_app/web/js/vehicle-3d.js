@@ -55,7 +55,12 @@ const wheelParts = {
     ],
   },
 };
-function updateSpeeds() {
+function speedStrip() {
+  return `<div id="speeds">${["Bánh trái", "Bánh phải", "Vận tốc xe", "Vận tốc góc"]
+   .map((label) => `<div><small>${label}</small><b></b></div>`)
+   .join("")}</div>`;
+}
+function speedReadings() {
   const left = sample ? !missingSensor(2) : fresh(data.left_wheel);
   const right = sample ? !missingSensor(3) : fresh(data.right_wheel);
   const motion = sample ? (left && right ? sim : null) : fresh(data.odom) ? data.odom : null;
@@ -65,11 +70,37 @@ function updateSpeeds() {
     [motion?.linear, "m/s", 3],
     [motion?.angular, "rad/s", 2],
   ];
-  document.querySelectorAll("#speeds b").forEach((element, i) => {
-    const [value, unit, digits] = readings[i];
+  return readings.map(([value, unit, digits]) => {
     const text = Number.isFinite(value) ? num(value, digits).replace(/,0$/, "") : "—";
-    element.textContent = text + " " + unit;
+    return text + " " + unit;
   });
+}
+const wheelAngles = [null, null];
+function updateSpeeds() {
+  const readings = speedReadings();
+  document.querySelectorAll("#speeds b").forEach((element, i) => {
+    element.textContent = readings[i];
+  });
+  if (sample) return;
+  const feedback = $("#manual .feedbackTitle");
+  if (feedback) {
+    const scan = fresh(data.scan) ? `LiDAR · ${data.scan.points.length} điểm` : "Chờ /scan";
+    feedback.textContent = "Phản hồi từ ROS 2 · " + scan;
+  }
+  if (page !== 5) return;
+  const pending = [];
+  if (!fresh(data.odom)) pending.push("/odom");
+  if (!fresh(data.left_wheel) && !fresh(data.right_wheel)) pending.push("/joint_states");
+  $("#motionSource").textContent = pending.length ? "Chờ " + pending.join(" và ") : "";
+  // Freeze each wheel at its last measured angle when samples go missing.
+  let changed = false;
+  [data.left_wheel, data.right_wheel].forEach((wheel, i) => {
+    if (fresh(wheel) && Number.isFinite(wheel.position) && wheel.position !== wheelAngles[i]) {
+      wheelAngles[i] = wheel.position;
+      changed = true;
+    }
+  });
+  if (changed) drawModel();
 }
 function modelPage() {
   $("#view").innerHTML =
@@ -77,7 +108,7 @@ function modelPage() {
  <select id="meshSelect" aria-label="Nguồn 3D"><option value="step">Xe.step</option><option value="urdf">vacuum_robot.urdf</option></select>
  <button data-angle="0">Góc nghiêng</button><button data-angle="1">Từ trên</button><button data-angle="2">Mặt bên</button><button data-angle="3">Mặt trước</button>
  </div><div id="stage"><canvas id="vehicle" tabindex="0" aria-label="Kéo để đổi góc nhìn xe 3D"></canvas>
- <div class="badge"></div><div id="modelStatus"></div><div class="magnify">${[
+ <div class="badge"></div><div id="modelStatus"></div><div id="motionSource"></div><div class="magnify">${[
    ["in3d", "plus", "Phóng to"],
    ["out3d", "minus", "Thu nhỏ"],
    ["reset3d", "center", "Đặt lại"],
@@ -87,9 +118,7 @@ function modelPage() {
        `<button id="${id}" aria-label="${title}">${icon(k)}</button>`,
    )
    .join("")}</div></div>
- <div id="speeds">${["Bánh trái", "Bánh phải", "Vận tốc xe", "Vận tốc góc"]
-   .map((label) => `<div><small>${label}</small><b></b></div>`)
-   .join("")}</div></section>`;
+ ${speedStrip()}</section>`;
   updateSpeeds();
   const c = $("#vehicle");
   const reset = (i) => {
@@ -187,10 +216,9 @@ function drawModel() {
       rgba = image.data;
     const zbuf = new Float32Array(w * h).fill(-Infinity);
     const wheels = wheelParts[orbit.model];
-    const rotors = sim.angle.map((a) => ({
-      cos: Math.cos(a),
-      sin: Math.sin(a),
-    }));
+    const rotors = (sample ? sim.angle : wheelAngles).map((a) =>
+      a === null ? null : {cos: Math.cos(a), sin: Math.sin(a)},
+    );
     const cy = Math.cos(orbit.yaw),
       sy = Math.sin(orbit.yaw),
       ct = Math.cos(orbit.tilt),
@@ -208,9 +236,8 @@ function drawModel() {
     for (let k = 0; k < mesh.length; k += 12) {
       const triangle = k / 12,
         [left, right] = wheels.ranges;
-      const rotor = !sample
-        ? null
-        : triangle >= left[0] && triangle < left[1]
+      const rotor =
+        triangle >= left[0] && triangle < left[1]
           ? rotors[0]
           : triangle >= right[0] && triangle < right[1]
             ? rotors[1]

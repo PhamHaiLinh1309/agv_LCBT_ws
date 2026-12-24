@@ -53,6 +53,43 @@ class MonitorTests(unittest.TestCase):
         for asset in assets:
             self.assertEqual(self.request("/" + asset), (server.WEB / asset).read_bytes())
 
+    def test_manual_read_only_route(self):
+        with patch.object(server.gamepad, "snapshot", return_value={"status": "offline"}):
+            self.assertEqual(json.loads(self.request("/manual")), {"status": "offline"})
+            self.request("/manual", 403, Host="example.org")
+            self.request("/manual/events", 403, Host="example.org")
+            self.request("/drive", 404)
+
+    def test_manual_stream_sends_successive_snapshots(self):
+        samples = [{"status": "connected"}, {"status": "offline"}]
+        client = HTTPConnection(server.HOST, self.http.server_port, timeout=3)
+        self.addCleanup(client.close)
+        with patch.object(server.gamepad, "snapshot", side_effect=[*samples, ConnectionResetError()]):
+            client.request("GET", "/manual/events")
+            response = client.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.getheader("Content-Type"), "text/event-stream")
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            for sample in samples:
+                self.assertEqual(response.readline(), b"data: " + json.dumps(sample).encode() + b"\n")
+                self.assertEqual(response.readline(), b"\n")
+            self.assertEqual(response.read(), b"")
+
+    def test_manual_reuses_connection_with_fresh_data(self):
+        client = HTTPConnection(server.HOST, self.http.server_port, timeout=3)
+        self.addCleanup(client.close)
+        client.connect()
+        connection = client.sock
+        samples = [{"status": "connected"}, {"status": "offline"}]
+        with patch.object(server.gamepad, "snapshot", side_effect=samples):
+            for sample in samples:
+                client.request("GET", "/manual")
+                response = client.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                self.assertEqual(json.loads(response.read()), sample)
+                self.assertIs(client.sock, connection)
+
     def test_only_local_app_files(self):
         self.request("/", 403, Host="example.org")
         for path in ("/server.py", "/assets/../server.py", "/js/../index.html", "/css/"):

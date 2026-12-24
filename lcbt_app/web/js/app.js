@@ -7,7 +7,10 @@ function render() {
   else if (page === 1) hardwarePageContent();
   else if (page === 4) modulePage();
   else if (page === 5) modelPage();
-  else if (page === 3 && sample) piPage();
+  else if (page === 6) {
+    if (manualSelected) manualPage();
+    else modesPage();
+  } else if (page === 3 && sample) piPage();
   else showSheet();
 }
 function update() {
@@ -18,7 +21,7 @@ function update() {
   btn.style.color = data.system && !sample ? "var(--good)" : "";
   headerData();
   if (page === 0) updatePlot();
-  else if (page === 5) updateSpeeds();
+  else if (page === 5 || $("#manual")) updateSpeeds();
   else if (
     (!sample && page === 3) ||
     (page === 1 && (hardware === 0 || (!sample && hardware === 2)))
@@ -66,6 +69,8 @@ render();
 resize();
 update();
 if (!sample) {
+  // Only the contents of #view are replaced when switching tabs.
+  pollManual($("main"));
   poll();
   setInterval(poll, 350);
 }

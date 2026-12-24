@@ -68,6 +68,20 @@ Monitor chỉ đọc Linux, USB và các topic có sẵn (`/scan`, `/imu/data`, 
 không tự chạy driver, không giả lập số đo còn thiếu. Tên máy kết nối SSH
 không thay thế được địa chỉ localhost. Máy chủ chỉ lắng nghe tại 127.0.0.1.
 
+## Theo dõi xe khi chuyển tab
+
+Trên localhost, ứng dụng theo dõi tay cầm và ROS 2 ngay từ khi mở trang.
+Chuyển tab chỉ đổi nội dung đang xem. Nút **Chế độ** luôn hiện trạng thái
+tay cầm, kèm hướng lệnh dự kiến hoặc lệnh ghi USB khi có. Quay lại tab này
+sẽ mở lại **Thủ công** nếu bạn đang xem tay cầm. Nhấn mũi tên trở về để
+xem danh sách chế độ.
+
+**Bản đồ** dùng cùng vận tốc từ `/odom` với **Xe 3D** và **Thủ công**.
+Chọn khung LiDAR để xem `/scan`. Khung Bản đồ dùng `/map` và cần TF nếu
+khung quét khác khung bản đồ. Khi chọn khung này, ứng dụng tải các phiên
+bản bản đồ mới ở nền, kể cả khi chuyển tab. Việc tải không chặn cập nhật
+vận tốc. Cần chạy riêng driver LiDAR và nguồn bản đồ như SLAM.
+
 Trong **Phần cứng → Cảm biến**, hai ô encoder đọc `sensor_msgs/msg/JointState`
 từ `/joint_states` theo `left_wheel_joint` và `right_wheel_joint` trong URDF.
 Góc tính bằng rad, tốc độ đổi từ rad/s sang vòng/phút. Mỗi bên cập nhật
@@ -79,6 +93,32 @@ Trong **Xe 3D**, tốc độ từng bánh lấy từ `/joint_states`. Vận tố
 và vận tốc góc lấy từ `twist.twist.linear.x` và `twist.twist.angular.z`
 của `/odom` (nav_msgs/Odometry) theo hệ trục `child_frame_id`. Dấu âm chỉ
 chiều ngược trục dương. Ô thiếu số đo hoặc đã quá 2 giây hiện dấu —.
+Mỗi bánh trong mô hình quay theo góc `position` của khớp tương ứng và
+giữ nguyên góc cuối khi mất dữ liệu.
+
+## Chế độ → Thủ công
+
+Mở trên localhost để xem tay cầm Bluetooth gắn với Pi, kể cả khi xem qua
+đường hầm SSH từ laptop. Ứng dụng tự tìm lại tay cầm tương thích khi kết
+nối lại. Linux cần tạo thiết bị `/dev/input/js*` với quyền đọc. Ghép đôi
+trong Bluetooth chưa đủ. Bản mở trực tiếp bằng file chỉ dùng để xem mẫu.
+
+- Pi gửi thay đổi qua `/manual/events` (SSE), tối đa 60 lần/giây. Khi
+  có nhiều mẫu liên tiếp, Pi gửi mẫu mới nhất. Nếu luồng bị gián đoạn,
+  màn hình tự chuyển sang đọc `/manual`. Sau 2 giây liên tục không có
+  phản hồi, màn hình báo **Mất kết nối Pi**. Khi Pi báo tay cầm đã ngắt,
+  màn hình xóa dữ liệu ngay.
+- Khi mất cập nhật, màn hình ẩn lệnh đã ghi USB sau 200 ms hoặc lệnh dự
+  kiến đang hoạt động sau 750 ms và báo **Dữ liệu chậm**.
+- Hai chấm biểu diễn vị trí cần. LY dương trên màn hình khi đẩy lên, RX
+  dương khi gạt phải. Trạng thái khóa và PWM dự kiến theo cùng quy tắc
+  với [gamesir.py](../firmware/mega_v2_control/README.md).
+- Khi bộ điều khiển riêng chạy `--drive` cùng tài khoản và báo ghi thành
+  công, app hiện **Lệnh đã ghi USB**. Sau 200 ms không có báo cáo, app
+  trở về **Lệnh dự kiến**. Mega chưa xác nhận đã thực thi.
+- Hàng dưới là dữ liệu ROS 2 như trong **Xe 3D**. Không suy ra tốc độ từ PWM.
+  Thoát màn hình không dừng tiến trình điều khiển độc lập. Ứng dụng không
+  mở serial hoặc khởi chạy chế độ lái. **Tự động** chưa khả dụng.
 
 ## Sửa ở đâu?
 
@@ -89,6 +129,7 @@ Các đường dẫn dưới đây tính từ `lcbt_app/`.
 | Khung trang và thứ tự nạp file | [web/index.html](web/index.html) |
 | Tab, biểu tượng, đồng hồ, điều phối hiển thị | [common.js](web/js/common.js), [app.js](web/js/app.js) |
 | Bản đồ, LiDAR, cấu hình RViz | [map.js](web/js/map.js) |
+| Chế độ và tay cầm | [modes.js](web/js/modes.js), [modes.css](web/css/modes.css), [manual.py](manual.py) |
 | Chọn mô-đun | [modules.js](web/js/modules.js) |
 | Xe, góc nhìn, bánh và vận tốc | [vehicle-3d.js](web/js/vehicle-3d.js) |
 | USB, chân Mega, cảm biến và pin | [hardware.js](web/js/hardware.js) |
@@ -97,7 +138,7 @@ Các đường dẫn dưới đây tính từ `lcbt_app/`.
 | Màu, bố cục và kích thước | [web/css/](web/css/) — base, layout, map, panels, system, preview |
 | Logo và hai lưới nén rút gọn | [web/assets/](web/assets/) — bản gốc CAD trong [file_3D/](../file_3D/) |
 | Nhận dữ liệu trong trình duyệt | [monitor.js](web/js/monitor.js) |
-| HTTP, `/state`, `/grid`, `/health` | [server.py](server.py) |
+| HTTP, `/manual/events`, `/manual`, `/state`, `/grid`, `/health` | [server.py](server.py) |
 | Linux và ROS 2 | [system_info.py](system_info.py), [ros_monitor.py](ros_monitor.py) |
 | Biểu tượng và khởi chạy | [desktop/](desktop/) — install.py, lcbt-agv.desktop.in, open_app.py, run_server.sh |
 

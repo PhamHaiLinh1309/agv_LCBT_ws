@@ -264,11 +264,12 @@ function mountPlot() {
  ]
    .map(([k, v]) => `<button id="${k}" aria-label="${v}">${icon(k)}</button>`)
    .join("")}</div>
- </div></div><div class="status"><span id="hint"></span><span id="metric"></span></div>`;
+ </div></div><div class="status"><span id="hint"></span><span id="metric"></span><span id="mapSpeed"></span></div>`;
   $("#config").onclick = configure;
   $("#frame").value = mode;
   $("#frame").onchange = (e) => {
     mode = e.target.value;
+    refreshGrid();
     tool = "pan";
     marks = {};
     drag = null;
@@ -412,9 +413,9 @@ function updatePlot() {
   $("canvas").style.cursor = tool === "pan" ? "grab" : "crosshair";
   const error =
     mode === "map" && !hasMap
-      ? data.map
-        ? "Đang tải bản đồ"
-        : "Chưa có bản đồ /map"
+      ? !data.map
+        ? "Chưa có bản đồ /map"
+        : failedGrid === data.map.version ? "Đang thử tải lại bản đồ" : "Đang tải bản đồ"
       : mode === "scan" && prefs.scan && !showScan
         ? fresh(s)
           ? "Không có điểm hợp lệ"
@@ -462,6 +463,7 @@ function updatePlot() {
           "°"
         : "Kéo để đặt hướng, không gửi lệnh");
   $("#hint").textContent = error ? "" : hint;
+  $("#mapSpeed").textContent = "Vận tốc xe  " + speedReadings()[2];
   $("#metric").textContent = error
     ? ""
     : showScan && tool === "pan"
